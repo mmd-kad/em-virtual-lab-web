@@ -40,6 +40,9 @@ export const speed = signal(1);
 export const eComp = signal<CompKey>('y');
 export const hComp = signal<CompKey>('x');
 export const plotMode = signal<'coef' | 'power'>('coef');
+/** Which preset is currently applied; null means "Custom" (Phase 1 §4.4).
+ *  The default parameter set is preset p1 (air -> glass, normal incidence). */
+export const presetId = signal<string | null>('p1');
 
 /** Bumped when a panel changes something the canvas must repaint (the phase
  *  slider, a window resize, a new component selection) while the animation is
@@ -64,6 +67,18 @@ export function onPhaseChange(cb: PhaseListener): () => void {
 /** Push the current phase to DOM subscribers without touching the Preact tree. */
 export function emitPhase(deg: number): void {
   for (const cb of phaseListeners) cb(deg);
+}
+
+/** Space / the transport button: play-pause without touching the phase. */
+export function togglePlay(): void {
+  playing.value = !playing.value;
+  anim.playing = playing.value;
+}
+
+/** ← / → in the transport bar: step the phase (wraps) and pause. */
+export function nudgePhase(deltaDeg: number): void {
+  const next = (phaseDegrees() + deltaDeg + 720) % 360;
+  setPhaseDeg(next);
 }
 
 /** Drag the phase slider: set φ and pause (the plan keeps that behaviour). */
@@ -134,22 +149,27 @@ export function setMedia(which: 1 | 2, patch: { eps?: number; mu?: number; sigma
   if (patch.mu !== undefined) p[`mu${which}`] = patch.mu;
   if (patch.sigma !== undefined) p[`sigma${which}`] = patch.sigma;
   setParams(p);
+  presetId.value = null;
 }
 
 export function setMode(mode: Mode): void {
   setParams({ mode });
+  presetId.value = null;
 }
 
 export function setPol(pol: Pol): void {
   setParams({ pol });
+  presetId.value = null;
 }
 
 export function setTheta(theta: number): void {
   setParams({ theta_i_deg: theta });
+  presetId.value = null;
 }
 
 export function setFrequency(f_Hz: number): void {
   setParams({ f_Hz });
+  presetId.value = null;
 }
 
 export function setView(patch: Partial<ViewParams>): void {
@@ -166,6 +186,7 @@ export function swapMedia(): void {
     mu2: P.mu1,
     sigma2: P.sigma1,
   });
+  presetId.value = null;
 }
 
 export function applyPreset(id: string): void {
@@ -173,6 +194,7 @@ export function applyPreset(id: string): void {
   if (!p) return;
   const { id: _id, ...rest } = p;
   setParams({ ...rest });
+  presetId.value = id;
 }
 
 export function applyMaterial(id: string): void {
@@ -185,6 +207,7 @@ export function resetAll(): void {
   params.value = defaultParams();
   lastError.value = null;
   anim.phase = 0;
+  presetId.value = 'p1';
 }
 
 export function gotoNormal(): void {

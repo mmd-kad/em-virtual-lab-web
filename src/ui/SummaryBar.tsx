@@ -1,13 +1,14 @@
 /**
- * The one summary row of the app (Phase 0, item 6). It replaces the old
- * animation read-out and the footer status, which showed the same numbers in two
- * different formats. Formatting rules: readable frequency (1.00 GHz), at most
- * four significant digits, true minus signs, one separator style.
+ * Two renderings of the same derived numbers:
+ *  - SummaryBar: the single status row at the bottom of the app (Phase 0 §3.6);
+ *  - LivePanel: the vertical "Live values" panel that fills the space beside the
+ *    canvases on a wide monitor (Phase 1 §4.1) — it carries the medium data and
+ *    special angles that the bottom row does not repeat.
  */
 import type { JSX } from 'preact';
-import { freq, length, sig } from '../lib/format';
+import { cxTxt, freq, length, sci, sig } from '../lib/format';
 import { S } from '../i18n/en';
-import { single, standing } from '../state/store';
+import { presetId, single, standing } from '../state/store';
 import { Rich } from './Rich';
 
 /** a + bi, and just "a" when the imaginary part is numerically zero. */
@@ -31,6 +32,7 @@ function Item(props: { label: string; value: string; hint?: string }): JSX.Eleme
 export function SummaryBar(): JSX.Element {
   const S0 = single.value;
   const W = standing.value;
+
   if (!S0) {
     return (
       <footer class="summary mono">
@@ -54,5 +56,51 @@ export function SummaryBar(): JSX.Element {
       <Item label="T" value={sig(S0.T, 4)} />
       <Item label={S.status.swr} value={swr} />
     </footer>
+  );
+}
+
+function Row(props: { label: string; value: string }): JSX.Element {
+  return (
+    <div class="live-row">
+      <span>
+        <Rich text={props.label} />
+      </span>
+      <b>{props.value}</b>
+    </div>
+  );
+}
+
+export function LivePanel(): JSX.Element {
+  const S0 = single.value;
+  const W = standing.value;
+  if (!S0) return <aside class="live-panel">{S.status.invalid}</aside>;
+  const preset = presetId.value;
+  const presetName = preset ? `${S.presetChips[preset]?.name ?? preset} · ${S.presetChips[preset]?.tag ?? ''}` : S.transport.custom;
+  const swr = W ? (Number.isFinite(W.swr) ? sig(W.swr, 4) : Number.isNaN(W.swr) ? 'n/a' : '∞') : '—';
+
+  return (
+    <aside class="live-panel mono" aria-label={S.live.title}>
+      <h3 class="live-title">
+        {S.live.title} <span class="live-preset">{presetName}</span>
+      </h3>
+      <Row label={S.live.medium1} value={`n = ${cxTxt(S0.n1.re, S0.n1.im, 4)}`} />
+      <Row label={`η_{1} [Ω]`} value={cxTxt(S0.eta1.re, S0.eta1.im, 4)} />
+      <Row label={`λ_{1}`} value={length(S0.lambda1)} />
+      <Row label={`α_{1} [Np/m]`} value={sci(S0.att1)} />
+      {S0.is_PEC ? (
+        <Row label={S.live.medium2} value={S.controls.modePec} />
+      ) : (
+        <>
+          <Row label={S.live.medium2} value={`n = ${cxTxt(S0.n2.re, S0.n2.im, 4)}`} />
+          <Row label={`η_{2} [Ω]`} value={cxTxt(S0.eta2.re, S0.eta2.im, 4)} />
+          <Row label={`λ_{2}`} value={length(S0.lambda2)} />
+          <Row label={`α_{2} [Np/m]`} value={sci(S0.att2)} />
+        </>
+      )}
+      <Row label={S.live.thetaT} value={S0.is_PEC ? '—' : S0.is_TIR ? 'evanescent' : `${sig(S0.theta_t_deg, 4)}°`} />
+      <Row label={S.live.thetaB} value={Number.isNaN(S0.theta_B_deg) ? '—' : `${sig(S0.theta_B_deg, 4)}° (${S0.theta_B_src})`} />
+      <Row label={S.live.thetaC} value={Number.isNaN(S0.theta_c_deg) ? '—' : `${sig(S0.theta_c_deg, 4)}°`} />
+      <Row label={S.live.swr} value={swr} />
+    </aside>
   );
 }

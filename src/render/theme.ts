@@ -27,5 +27,5 @@ export const T = {
 export const FONT_FAMILY = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 /** Phase 2 (§5.1) swaps every canvas label to this self-hosted serif. */
 export const FONT_SERIF_STACK = "'STIX Two Text', 'Times New Roman', 'Liberation Serif', Times, serif";
-export const FONT = `11px ${FONT_FAMILY}`;
-export const FONT_SMALL = `10px ${FONT_FAMILY}`;
+export const FONT = `12px ${FONT_FAMILY}`;
+export const FONT_SMALL = `11px ${FONT_FAMILY}`;

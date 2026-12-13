@@ -18,6 +18,15 @@ export const S = {
     results: 'Results and Theory',
   },
 
+  /** Short labels used below 720px so the strip does not have to scroll far. */
+  tabsShort: {
+    animation: 'Animation',
+    media: 'Media',
+    standing: 'Standing',
+    sweep: 'Sweep',
+    results: 'Results',
+  },
+
   common: {
     play: 'Play',
     pause: 'Pause',
@@ -35,6 +44,42 @@ export const S = {
     noBrewster: 'No Brewster angle for this configuration (needs a lossless TM or magnetic case).',
     noCritical: 'No critical angle here (needs a lossless pair with n₁ > n₂).',
     pecNotApplicable: 'Not applicable for a perfect conductor.',
+  },
+
+  /** Group titles of the control column (Phase 1 §4.1). */
+  groups: {
+    source: 'Source',
+    incidence: 'Incidence',
+    presets: 'Presets',
+    media: 'Medium 2',
+    openMedia: 'Edit medium 1 / 2 (ε, μ, σ)',
+  },
+
+  /** The transport bar that lives under/over the canvases (§4.2). */
+  transport: {
+    play: 'Play',
+    pause: 'Pause',
+    resetPhase: 'φ = 0',
+    speed: 'Speed',
+    fullscreen: 'Full screen',
+    exitFullscreen: 'Exit full screen',
+    keys: 'Space: play/pause · ← →: phase ±5° · R: reset φ',
+    custom: 'Custom',
+  },
+
+  /** Live side panel (≥1280px) */
+  live: {
+    title: 'Live values',
+    swr: 'SWR',
+    thetaB: 'θ_{B}',
+    thetaC: 'θ_{c}',
+    thetaT: 'θ_{t}',
+    n: 'n',
+    eta: 'η [Ω]',
+    lambda: 'λ',
+    alpha: 'α [Np/m]',
+    medium1: 'Medium 1',
+    medium2: 'Medium 2',
   },
 
   controls: {
@@ -171,6 +216,20 @@ export const S = {
     Emag: '|E|',
     Hmag: '|H|',
   } as Record<string, string>,
+
+  /** Chip labels for the preset picker: short name + one-line tag (§4.4). */
+  presetChips: {
+    p1: { name: 'Air → Glass', tag: 'normal incidence' },
+    p2: { name: 'Air → Glass', tag: '45° · TE' },
+    p3: { name: 'Air → Glass', tag: 'Brewster · TM' },
+    p4: { name: 'Glass → Air', tag: '60° · total reflection' },
+    p5: { name: 'PEC', tag: 'normal incidence' },
+    p6: { name: 'PEC', tag: '45° · TE' },
+    p7: { name: 'PEC', tag: '45° · TM' },
+    p8: { name: 'Air → FR-4', tag: 'lossy · σ = 0.02 S/m' },
+    p9: { name: 'Air → Sea water', tag: 'lossy · ε_{r} = 81' },
+    p10: { name: 'Air → Ferrite', tag: 'magnetic · μ_{r} = 4' },
+  } as Record<string, { name: string; tag: string }>,
 
   /** Preset names, copied from the MATLAB app's presetNames list. */
   presets: {

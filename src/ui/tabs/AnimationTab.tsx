@@ -1,13 +1,14 @@
 /**
  * Field Animation tab — two live maps (E and H) of the phasor cache.
  *
+ * Layout (Phase 1 §4.1/§4.2): the two canvases and the transport bar are one
+ * "stage". On a phone the transport sits between the two canvases (E, transport,
+ * H) so Play is visible without scrolling; on a wide monitor the live-values
+ * panel fills the space to the right of the maps.
+ *
  * The rAF loop owns the clock: it advances anim.phase at `speed` x one cycle per
  * 3 s, redraws at most 30 fps, writes the phi read-out straight into the DOM and
- * pushes the phase to the sidebar slider (Phase 0, item 9), so playing does not
- * re-render the Preact tree.
- *
- * Phase 0: the long read-out row is gone — the numbers it repeated now live in the
- * single SummaryBar, and the map caption says which waves are drawn (item 4/6).
+ * pushes the phase to the transport slider, so playing does not re-render Preact.
  */
 import { useEffect, useRef } from 'preact/hooks';
 import type { JSX } from 'preact';
@@ -34,6 +35,8 @@ import {
 } from '../../state/store';
 import { Field, NumField, Select, Toggle } from '../widgets';
 import { Rich } from '../Rich';
+import { TransportBar } from '../TransportBar';
+import { LivePanel } from '../SummaryBar';
 
 const PERIOD_S = 3;
 
@@ -45,6 +48,7 @@ export function AnimationTab(): JSX.Element {
   const eC = activeEComp.value;
   const hC = activeHComp.value;
 
+  const stage = useRef<HTMLDivElement>(null);
   const eCanvas = useRef<HTMLCanvasElement>(null);
   const hCanvas = useRef<HTMLCanvasElement>(null);
   const phiLbl = useRef<HTMLSpanElement>(null);
@@ -53,7 +57,6 @@ export function AnimationTab(): JSX.Element {
   );
   const drawFlag = useRef(true);
 
-  /** Which of the three waves are displayed — the caption names them (item 18 groundwork). */
   const waveSuffix = ((): string => {
     const on: string[] = [];
     if (P.view.show_incident) on.push(S.animation.incident.toLowerCase());
@@ -90,7 +93,7 @@ export function AnimationTab(): JSX.Element {
   useEffect(() => {
     buildSources(cache, eC, hC);
     drawFlag.current = true;
-    // waveSuffix is recomputed from params above on each render.
+    // waveSuffix is recomputed from params on each render.
   }, [cache, eC, hC, P.view.quiver, P.view.show_incident, P.view.show_reflected, P.view.show_transmitted]);
 
   useEffect(() => {
@@ -102,6 +105,7 @@ export function AnimationTab(): JSX.Element {
       drawFlag.current = true;
     };
     window.addEventListener('resize', onResize);
+    document.addEventListener('fullscreenchange', onResize);
 
     const draw = (): void => {
       const { e, h, q, capE, capH } = srcRef.current;
@@ -136,6 +140,7 @@ export function AnimationTab(): JSX.Element {
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);
+      document.removeEventListener('fullscreenchange', onResize);
     };
     // Mounted once on purpose: the loop reads anim, speed and srcRef live.
   }, []);
@@ -153,21 +158,9 @@ export function AnimationTab(): JSX.Element {
       <div class="anim-controls">
         <Field label={S.animation.waves}>
           <div class="row wrap gap-sm">
-            <Toggle
-              label={S.animation.incident}
-              checked={P.view.show_incident}
-              onChange={(v) => setView({ show_incident: v })}
-            />
-            <Toggle
-              label={S.animation.reflected}
-              checked={P.view.show_reflected}
-              onChange={(v) => setView({ show_reflected: v })}
-            />
-            <Toggle
-              label={S.animation.transmitted}
-              checked={P.view.show_transmitted}
-              onChange={(v) => setView({ show_transmitted: v })}
-            />
+            <Toggle label={S.animation.incident} checked={P.view.show_incident} onChange={(v) => setView({ show_incident: v })} />
+            <Toggle label={S.animation.reflected} checked={P.view.show_reflected} onChange={(v) => setView({ show_reflected: v })} />
+            <Toggle label={S.animation.transmitted} checked={P.view.show_transmitted} onChange={(v) => setView({ show_transmitted: v })} />
             <Toggle
               label={S.animation.quiver}
               checked={P.view.quiver}
@@ -199,13 +192,17 @@ export function AnimationTab(): JSX.Element {
         </div>
       </div>
 
-      <div class="maps">
-        <div class="map-cell">
-          <canvas ref={eCanvas} class="fieldmap" />
+      <div class="anim-body">
+        <div class="anim-stage" ref={stage}>
+          <div class="map-cell map-e">
+            <canvas ref={eCanvas} class="fieldmap" />
+          </div>
+          <TransportBar stageRef={stage} />
+          <div class="map-cell map-h">
+            <canvas ref={hCanvas} class="fieldmap" />
+          </div>
         </div>
-        <div class="map-cell">
-          <canvas ref={hCanvas} class="fieldmap" />
-        </div>
+        <LivePanel />
       </div>
 
       <div class="anim-strip mono">

@@ -57,6 +57,24 @@ Status snapshot after the UI port (see git log for the exact state).
   environment — verification was done with HTTP + hash comparison instead of a
   live screenshot.
 
+## UI/UX plan progress (branch `ui-ux-polish`)
+- **Phase 0 — visual bugs: done.** No stretched sidebar fields, full-width sliders,
+  measured canvas margins (no clipped colour-bar/legend text), medium pills and a
+  tagged z = 0 line, readable disabled buttons with a textual reason, one SummaryBar
+  (1.00 GHz style, 4 significant digits), real subscripts in the DOM and on canvas,
+  formula containers out of the Tab order, phase slider follows φ while playing with a
+  ⟲ reset, minimum/maximum naming plus the partial-standing-wave note.
+- **Phase 1 — layout: done.** Sidebar 320px with Source / Incidence / Presets cards;
+  transport bar attached under the canvases (Play, φ slider, 0.25/0.5/1/2×, full screen,
+  keyboard Space/←/→/R) and removed from the sidebar; canvases 4:3 side by side from
+  720px up and stacked E → transport → H on a phone; controls after the simulation on
+  phones (accordions, Incidence open) and a three-column bar on tablets; preset chips
+  with an active highlight and "Custom" fallback; 14px base font, 44px touch targets,
+  22px slider thumbs, inputs capped at 180px; live-values panel beside the maps ≥1280px.
+- **Gates:** typecheck + lint + 5 vitest files + build green; `npx playwright test`
+  (19 tests, Edge channel — no browser download) green, 20 screenshots in
+  `test-results/shots/` at 390/834/1440/1920.
+
 ## Gotchas learned
 - **`/user/tokens/verify` rejects this account-scoped token** ("Invalid API Token",
   code 1000) even though it deploys fine. Do not use it as a validity check; test

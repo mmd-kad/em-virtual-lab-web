@@ -18,7 +18,7 @@ export function MediaTab(): JSX.Element {
 
   return (
     <div class="tab-body media-tab">
-      <div class="grid-2">
+      <div class="media-pair">
         <Card title={S.media.title1}>
           <Field label={<Rich text={S.media.eps} />}>
             <NumField value={P.eps1} onCommit={(v) => setMedia(1, { eps: v })} min={1e-6} max={1e4} />
@@ -30,6 +30,10 @@ export function MediaTab(): JSX.Element {
             <NumField value={P.sigma1} onCommit={(v) => setMedia(1, { sigma: v })} min={0} max={1e9} />
           </Field>
         </Card>
+
+        <div class="media-swap">
+          <Button label="⇄" kind="ghost" onClick={swapMedia} title={S.common.swap} />
+        </div>
 
         <Card title={S.media.title2}>
           <Field label={<Rich text={S.media.eps} />}>
@@ -58,7 +62,6 @@ export function MediaTab(): JSX.Element {
             }}
           />
         </Field>
-        <Button label={S.common.swap} kind="ghost" onClick={swapMedia} />
       </div>
 
       <p class="hint">

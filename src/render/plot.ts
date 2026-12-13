@@ -104,7 +104,7 @@ export function drawPlot(canvas: HTMLCanvasElement, o: PlotOpts): void {
   const hasLegend = o.legend !== false && o.series.some((x) => x.label);
 
   // ---- legend box measured first, so the plot area can make room for it (item 3)
-  const legendFont = { size: 10.5, color: T.text, family: undefined };
+  const legendFont = { size: 11, color: T.text, family: undefined };
   const legendItems = o.series.filter((x) => x.label);
   const legendW = legendItems.length
     ? Math.min(
@@ -207,9 +207,9 @@ export function drawPlot(canvas: HTMLCanvasElement, o: PlotOpts): void {
     ctx.restore();
     if (vl.label) {
       // clamp so a marker near the right edge keeps its label inside the frame
-      const lw = richTextWidth(ctx, vl.label, { size: 10, color: vl.color });
+      const lw = richTextWidth(ctx, vl.label, { size: 11, color: vl.color });
       const lx = px + 3 + lw > m.l + pw ? px - 3 - lw : px + 3;
-      drawRich(ctx, vl.label, lx, m.t + 12, { size: 10, color: vl.color, baseline: 'alphabetic' });
+      drawRich(ctx, vl.label, lx, m.t + 12, { size: 11, color: vl.color, baseline: 'alphabetic' });
     }
   }
 
@@ -289,13 +289,13 @@ export function drawPlot(canvas: HTMLCanvasElement, o: PlotOpts): void {
     drawRich(ctx, o.title, m.l, 6, { size: 12, color: T.text, weight: 600, baseline: 'top' });
   }
   if (o.xlabel) {
-    drawRich(ctx, o.xlabel, m.l + pw / 2, h - 4, { size: 10.5, color: T.muted, align: 'center', baseline: 'alphabetic' });
+    drawRich(ctx, o.xlabel, m.l + pw / 2, h - 4, { size: 11, color: T.muted, align: 'center', baseline: 'alphabetic' });
   }
   if (o.ylabel) {
     ctx.save();
     ctx.translate(13, m.t + ph / 2);
     ctx.rotate(-Math.PI / 2);
-    drawRich(ctx, o.ylabel, 0, 0, { size: 10.5, color: T.muted, align: 'center', baseline: 'middle' });
+    drawRich(ctx, o.ylabel, 0, 0, { size: 11, color: T.muted, align: 'center', baseline: 'middle' });
     ctx.restore();
   }
 
@@ -321,7 +321,7 @@ export function drawPlot(canvas: HTMLCanvasElement, o: PlotOpts): void {
       ctx.moveTo(bx + 7, ly - 3);
       ctx.lineTo(bx + 19, ly - 3);
       ctx.stroke();
-      drawRich(ctx, sr.label ?? '', bx + 23, ly, { size: 10.5, color: T.text, baseline: 'middle' });
+      drawRich(ctx, sr.label ?? '', bx + 23, ly, { size: 11, color: T.text, baseline: 'middle' });
       ly += 14;
     }
   }

@@ -295,11 +295,11 @@ export function drawMap(canvas: HTMLCanvasElement, src: MapSource, phase: number
   ctx.translate(11, m.t + ph / 2);
   ctx.rotate(-Math.PI / 2);
   drawRich(ctx, 'z / \u03bb_{0}', 0, 0, {
-    size: 10, color: T.muted, align: 'center', baseline: 'middle',
+    size: 11, color: T.muted, align: 'center', baseline: 'middle',
   });
   ctx.restore();
   drawRich(ctx, 'x / \u03bb_{0}', m.l + pw / 2, h - 3, {
-    size: 10, color: T.muted, align: 'center', baseline: 'alphabetic',
+    size: 11, color: T.muted, align: 'center', baseline: 'alphabetic',
   });
 
   // ---- colour bar
