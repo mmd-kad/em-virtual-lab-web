@@ -7,7 +7,7 @@ Status snapshot after the UI port (see git log for the exact state).
   → `https://github.com/mmd-kad/em-virtual-lab` (main)
 - Web port (this repo, COMPLETE):      `I:\Hermes\Cloudflare-Projects\em-virtual-lab-web`
   → `https://github.com/mmd-kad/em-virtual-lab-web` (main, CI green)
-  → Cloudflare Worker **`lab`** → **https://lab.em-lab.workers.dev** (LIVE, version c1b66695)
+  → Cloudflare Worker **`lab`** → **https://lab.electromagnetism.workers.dev** (LIVE, version c1b66695)
 
 ## What is done and verified
 - Physics core: full port of core/*.m (solve, fields, standingWave, angleSweep,
@@ -47,7 +47,7 @@ Status snapshot after the UI port (see git log for the exact state).
 
 ## Deployment (done)
 - Worker `lab` on account `<account id in .secrets/cf_accounts.json>`, workers.dev
-  subdomain `em-lab` → **https://lab.em-lab.workers.dev**
+  subdomain `em-lab` → **https://lab.electromagnetism.workers.dev**
 - Deployed with `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` from
   `.secrets/emlab.env` + `.secrets/cf_accounts.json`, then `npx wrangler deploy`
   (77 asset files, version c1b66695-4d43-4873-bdff-32d91195f12a).
