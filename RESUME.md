@@ -45,17 +45,22 @@ Status snapshot after the UI port (see git log for the exact state).
   continuity (it jumps by Js) and the normal condition is mu*Hz, not Hz.
 - The state matrix really has 96 states, not the 106 the header claimed.
 
-## Deployment (done)
-- Worker `lab` on account `<account id in .secrets/cf_accounts.json>`, workers.dev
-  subdomain `em-lab` → **https://lab.electromagnetism.workers.dev**
-- Deployed with `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` from
-  `.secrets/emlab.env` + `.secrets/cf_accounts.json`, then `npx wrangler deploy`
-  (77 asset files, version c1b66695-4d43-4873-bdff-32d91195f12a).
-- Verified live: HTTP 200 on `/`, `/assets/index-*.js` and `/manifest.webmanifest`
-  are byte-identical (sha256) to the locally tested build; unknown paths return 404.
-- The browser instance driven by the agent has no external network in this
-  environment — verification was done with HTTP + hash comparison instead of a
-  live screenshot.
+## Deployment history
+- Worker `lab` on account `<account id in .secrets/cf_accounts.json>`; the account
+  workers.dev subdomain is `electromagnetism` (renamed 2026-12-13) →
+  **https://lab.electromagnetism.workers.dev**
+- **Deploy 1 — 2026-12-13 15:42 UTC — version `c1b66695-4d43-4873-bdff-32d91195f12a`.**
+  The initial port, built from `main` @181742d.
+- **Deploy 2 — 2026-12-13 21:10 UTC — version `1322669d-6cfa-4e16-8237-38e708c1757c`,
+  tagged `ui-ux-polish@6ab4331`.** The Phase 0-1 UI/UX work; `main` is still at 181742d
+  until the phases are reviewed and merged.
+- Both with `npx wrangler deploy` using `CLOUDFLARE_API_TOKEN` +
+  `CLOUDFLARE_ACCOUNT_ID` from `.secrets/`. Renaming the workers.dev subdomain is not a
+  deployment and does not change the version the worker serves.
+- Verified live after each deploy: `/`, `/assets/index-*.js` and `/assets/index-*.css`
+  are byte-identical (sha256) to the local build; unknown paths return 404.
+- The agent's browser has no external network in this environment, so live verification
+  is HTTP + hash comparison rather than a screenshot.
 
 ## UI/UX plan progress (branch `ui-ux-polish`)
 - **Phase 0 — visual bugs: done.** No stretched sidebar fields, full-width sliders,
