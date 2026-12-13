@@ -7,7 +7,7 @@ Status snapshot after the UI port (see git log for the exact state).
   → `https://github.com/mmd-kad/em-virtual-lab` (main)
 - Web port (this repo, COMPLETE):      `I:\Hermes\Cloudflare-Projects\em-virtual-lab-web`
   → `https://github.com/mmd-kad/em-virtual-lab-web` (main, CI green)
-  → Cloudflare Worker `em-virtual-lab` (static assets from ./dist) — **NOT UPLOADED YET**
+  → Cloudflare Worker **`lab`** → **https://lab.em-lab.workers.dev** (LIVE, version c1b66695)
 
 ## What is done and verified
 - Physics core: full port of core/*.m (solve, fields, standingWave, angleSweep,
@@ -45,22 +45,28 @@ Status snapshot after the UI port (see git log for the exact state).
   continuity (it jumps by Js) and the normal condition is mu*Hz, not Hz.
 - The state matrix really has 96 states, not the 106 the header claimed.
 
-## Remaining work — the only blocker
-Deploy to Cloudflare. The stored token in `.secrets/emlab.env` (CF_TOKEN_EMLAB) is
-rejected by the API (code 9109, invalid token), and the GitHub repo has no
-CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID secrets, so the deploy job fails at
-wrangler-action while the CI job passes.
+## Deployment (done)
+- Worker `lab` on account `<account id in .secrets/cf_accounts.json>`, workers.dev
+  subdomain `em-lab` → **https://lab.em-lab.workers.dev**
+- Deployed with `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` from
+  `.secrets/emlab.env` + `.secrets/cf_accounts.json`, then `npx wrangler deploy`
+  (77 asset files, version c1b66695-4d43-4873-bdff-32d91195f12a).
+- Verified live: HTTP 200 on `/`, `/assets/index-*.js` and `/manifest.webmanifest`
+  are byte-identical (sha256) to the locally tested build; unknown paths return 404.
+- The browser instance driven by the agent has no external network in this
+  environment — verification was done with HTTP + hash comparison instead of a
+  live screenshot.
 
-To finish, one of:
-1. Write a fresh Cloudflare API token (Account -> Workers Scripts -> Edit) to
-   `.secrets/emlab.env` as `export CF_TOKEN_EMLAB=...` and run
-   `npx wrangler deploy` with CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID set; or
-2. Add the same two values as GitHub repo secrets so the existing
-   `.github/workflows/deploy.yml` publishes on every push; or
-3. `npx wrangler login` (OAuth in the browser) for a one-off local deploy.
-
-After the first successful deploy the URL is `https://em-virtual-lab.<subdomain>.workers.dev`
-(the account's workers.dev subdomain is recorded in `.secrets/cf_subdomain_put.json`).
+## Gotchas learned
+- **`/user/tokens/verify` rejects this account-scoped token** ("Invalid API Token",
+  code 1000) even though it deploys fine. Do not use it as a validity check; test
+  with `GET /accounts` instead (200 = the token works).
+- The GitHub repo has no Actions secrets, so `.github/workflows/deploy.yml` still
+  fails in the deploy job while CI passes. Add `CLOUDFLARE_API_TOKEN` and
+  `CLOUDFLARE_ACCOUNT_ID` as repo secrets to make pushes deploy automatically;
+  until then deploy locally with wrangler.
+- GitHub pushes from this network sometimes fail with "Empty reply from server";
+  retrying works.
 
 ## Notes for the next session
 - Local `wrangler` needed `npm i -D --no-save @cloudflare/workerd-windows-64@<workerd version>`
