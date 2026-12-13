@@ -363,7 +363,7 @@ export function solve(input: Params | Record<string, unknown>): Solve {
   // power
   const R = Gamma.map((g) => cabs(g) ** 2);
   const T: number[] = new Array(nth);
-  const denPower = ci.map((c, q) => cdiv(cx(c), conj(eta1)).re);
+  const denPower = ci.map((c) => cdiv(cx(c), conj(eta1)).re);
   for (let q = 0; q < nth; q++) {
     if (isPEC) {
       T[q] = 0;

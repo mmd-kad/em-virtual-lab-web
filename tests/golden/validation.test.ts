@@ -7,7 +7,7 @@ import { describe, it, expect } from 'vitest';
 import { solveOne } from '../../src/core/solve';
 import { standingWave } from '../../src/core/standingWave';
 import { fieldsAt } from '../../src/core/fields';
-import { cabs, csub, cmul, cscale } from '../../src/core/complex';
+import { cabs, csub, cscale } from '../../src/core/complex';
 import { linspace } from '../unit/helpers';
 
 const rel = (got: number, want: number, tol = 1e-9, what = '') => {

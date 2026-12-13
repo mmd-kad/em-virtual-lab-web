@@ -100,8 +100,8 @@ export function standingWave(S: ScalarSolve, zInput: number[]): StandingWave {
   }
 
   // analytic node/antinode positions (only for a real kz1, i.e. lossless medium 1)
-  let nodesE: number[] = [];
-  let antisE: number[] = [];
+  const nodesE: number[] = [];
+  const antisE: number[] = [];
   let nodesAnalytic = false;
   if (!(Math.abs(kz1.im) > 1e-12 * Math.max(1, cabs(kz1)))) {
     nodesAnalytic = true;

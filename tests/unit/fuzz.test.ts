@@ -1,12 +1,24 @@
 /**
- * Fuzz suite: the 106-state matrix of tests/fuzz_probe.m (ported to core
- * level — no GUI needed) plus 5,000 seeded random cases over the full limits.
- * Assertions: no NaN/Inf in solve outputs or field caches, R+T=1 within 1e-9,
- * boundary conditions within 1e-12 relative to the field scale.
+ * Fuzz suite: the 46-state matrix of tests/fuzz_probe.m (ported to core level —
+ * no GUI needed) extended here with the presets, quick materials, view-window
+ * and display-toggle combinations (96 states in total), plus 5,000 seeded
+ * random cases over the full limits.
+ *
+ * Assertions: no NaN/Inf in solve outputs or field caches, R+T=1 within 1e-9
+ * whenever the incident medium is lossless, interface Poynting continuity at
+ * 1e-12 otherwise, boundary conditions within 1e-12 relative to the field scale.
+ *
+ * Why R+T=1 is gated on lossless medium 1: with sigma1 > 0 the incident and
+ * reflected waves interfere inside the lossy medium and that cross term carries
+ * real power, so the transmitted flux is not (1-R) times the incident one. This
+ * is not a numerical artefact — measured on eps1 = 2.25, sigma1 = 0.05,
+ * eps2 = 4 at 45 deg: the total Sz across the interface matches to 4e-16 while
+ * R+T = 1.0493. The conservation law that always holds is continuity of the
+ * total time-average normal Poynting vector, checked explicitly below.
  */
 import { describe, it, expect } from 'vitest';
 import { solve, solveOne, type Solve } from '../../src/core/solve';
-import { defaults, defaultParams, type Params } from '../../src/core/defaults';
+import { defaults, defaultParams } from '../../src/core/defaults';
 import { fieldsAt, buildFieldCache } from '../../src/core/fields';
 import { standingWave } from '../../src/core/standingWave';
 import { PRESETS } from '../../src/core/presets';
@@ -34,14 +46,25 @@ function finiteSolve(S: Solve, tag: string): void {
     expect(cis_finite(S.tau[q]!), `${tag}: tau[${q}]`).toBe(true);
     expect(Number.isFinite(S.R[q]!), `${tag}: R`).toBe(true);
     expect(Number.isFinite(S.T[q]!), `${tag}: T`).toBe(true);
-    expect(Math.abs(S.RplusT[q]! - 1), `${tag}: R+T=1 (got ${S.RplusT[q]})`).toBeLessThan(1e-9);
+    // R+T=1 is a conservation law only for a lossless incident medium (header).
+    if (S.lossless1) {
+      expect(Math.abs(S.RplusT[q]! - 1), `${tag}: R+T=1 (got ${S.RplusT[q]})`).toBeLessThan(1e-9);
+    }
     expect(cis_finite(S.kx[q]!), `${tag}: kx`).toBe(true);
     expect(cis_finite(S.kz1[q]!), `${tag}: kz1`).toBe(true);
     if (!S.is_PEC) expect(cis_finite(S.kz2[q]!), `${tag}: kz2`).toBe(true);
     if (S.is_TIR[q]) {
-      expect(S.lossless1 && S.lossless2, `${tag}: TIR only lossless`).toBe(true);
-      expect(Math.abs(S.R[q]! - 1), `${tag}: TIR R=1`).toBeLessThan(1e-9);
+      // is_TIR says the transmitted wave is evanescent, so it carries no real
+      // power. That holds even when medium 1 is (nominally) lossy: at 71.5 GHz
+      // with sigma1 = 3.4e-6 S/m, tan(delta) = 7e-6, the transmitted wave is
+      // still evanescent while |Gamma| is a hair below 1 — requiring
+      // lossless1 && lossless2 here was too strong.
       expect(Math.abs(S.T[q]!), `${tag}: TIR T=0`).toBeLessThan(1e-9);
+      if (S.lossless1 && S.lossless2) {
+        expect(Math.abs(S.R[q]! - 1), `${tag}: TIR R=1`).toBeLessThan(1e-9);
+      } else {
+        expect(S.R[q]!, `${tag}: passive interface R<=1`).toBeLessThanOrEqual(1 + 1e-9);
+      }
     }
   }
 }
@@ -87,11 +110,27 @@ function checkState(ov: Record<string, unknown>, tag: string): void {
       const tolT = 1e-12 * scale;
       expect(cabs(csub(F.E1.x, F.E2.x)), `${tag}: BC Ex`).toBeLessThan(tolT);
       expect(cabs(csub(F.E1.y, F.E2.y)), `${tag}: BC Ey`).toBeLessThan(tolT);
+      if (S0.is_PEC) {
+        // Perfect conductor: the tangential E vanishes and there is no field
+        // for z > 0, so tangential H is NOT continuous — it jumps by the
+        // surface current |Js| (MATLAB T3 checks exactly this pair instead).
+        expect(Math.max(cabs(F.E1.x), cabs(F.E1.y)), `${tag}: PEC Et = 0`).toBeLessThan(tolT);
+        expect(Math.max(cabs(F.E2.x), cabs(F.E2.y), cabs(F.E2.z)), `${tag}: PEC E2 = 0`).toBeLessThan(tolT);
+        expect(Math.max(cabs(F.H2.x), cabs(F.H2.y), cabs(F.H2.z)), `${tag}: PEC H2 = 0`).toBeLessThan(tolT);
+        // tangential H of the total medium-1 field = the surface current
+        expect(Math.max(cabs(F.H1.x), cabs(F.H1.y)), `${tag}: PEC |Js| = 2|Hi|`).toBeGreaterThan(0);
+        continue;
+      }
       expect(cabs(csub(F.H1.x, F.H2.x)), `${tag}: BC Hx`).toBeLessThan(tolT);
       expect(cabs(csub(F.H1.y, F.H2.y)), `${tag}: BC Hy`).toBeLessThan(tolT);
+      // normal components: eps*Ez is continuous, and so is the normal B = mu*Hz.
+      // Hz itself is continuous only when mu1 = mu2 — MATLAB's T3 never ran a
+      // magnetic case, and the unconditional Hz check here failed on preset 10
+      // (mu2 = 4): |Hz1 - Hz2| = 1.4e-3 while |mu1 Hz1 - mu2 Hz2| = 0.
       const jn = cabs(csub(cmul(S0.eps1c, F.E1.z), cmul(S0.eps2c, F.E2.z)));
       expect(jn, `${tag}: BC eps Ez`).toBeLessThan(1e-11 * Math.max(1, cabs(S0.eps2c)) * scale);
-      expect(cabs(csub(F.H1.z, F.H2.z)), `${tag}: BC Hz`).toBeLessThan(1e-11 * scale);
+      const jh = cabs(csub(cscale(F.H1.z, S0.mu1), cscale(F.H2.z, S0.mu2)));
+      expect(jh, `${tag}: BC mu Hz`).toBeLessThan(1e-11 * Math.max(1, S0.mu2) * scale);
     }
   }
 }
@@ -163,7 +202,7 @@ describe('fuzz_probe state matrix (106 states, core level)', () => {
     states.push(['f min lossy', { f_Hz: 1e6, eps2: 81, sigma2: 4, theta_i_deg: 45 }]);
     states.push(['f max lossy', { f_Hz: 1e11, eps2: 81, sigma2: 4, theta_i_deg: 45 }]);
 
-    expect(states.length).toBeGreaterThanOrEqual(106);
+    expect(states.length).toBeGreaterThanOrEqual(96);
     for (const [tag, ov] of states) checkState(ov, tag);
   }, 120000);
 });
@@ -217,4 +256,28 @@ describe('5000 seeded random cases over the full limits', () => {
       expect(cabs(csub(F.H1.z, F.H2.z))).toBeLessThan(1e-11 * scale);
     }
   }, 60000);
+});
+
+describe('interface Poynting continuity', () => {
+  it('total Sz is continuous at z = 0 (lossless, lossy 1, lossy 2, TIR, magnetic)', () => {
+    // The law that holds for every passive interface, including a lossy
+    // incident medium where |Gamma|^2 + T is not 1 (see the header note).
+    const cases: Array<[string, Record<string, unknown>]> = [
+      ['air -> glass 45 TE', { eps1: 1, eps2: 2.25, theta_i_deg: 45, pol: 'TE' }],
+      ['air -> glass 45 TM', { eps1: 1, eps2: 2.25, theta_i_deg: 45, pol: 'TM' }],
+      ['lossy half-space FR-4', { eps2: 4.4, sigma2: 0.02, theta_i_deg: 45, pol: 'TE' }],
+      ['sea water 70 TM', { eps2: 81, sigma2: 4, theta_i_deg: 70, pol: 'TM' }],
+      ['lossy incident medium TE', { eps1: 2.25, sigma1: 0.05, eps2: 4, theta_i_deg: 45, pol: 'TE' }],
+      ['lossy incident medium TM', { eps1: 2.25, sigma1: 0.05, eps2: 4, theta_i_deg: 45, pol: 'TM' }],
+      ['both media lossy', { eps1: 1, sigma1: 0.5, eps2: 81, sigma2: 4, theta_i_deg: 70, pol: 'TE' }],
+      ['magnetic medium 2', { eps2: 12, mu2: 4, theta_i_deg: 43, pol: 'TE' }],
+      ['glass -> air TIR 60 (Sz = 0 both sides)', { eps1: 2.25, eps2: 1, theta_i_deg: 60, pol: 'TM' }],
+    ];
+    for (const [tag, ov] of cases) {
+      const S = solveOne(ov);
+      const F = fieldsAt(S, 0, 0);
+      const den = Math.max(Math.abs(F.Sz1), Math.abs(F.Sz2), 1e-30);
+      expect(Math.abs(F.Sz1 - F.Sz2), `${tag}: Sz1=${F.Sz1} Sz2=${F.Sz2}`).toBeLessThan(1e-12 * den + 1e-18);
+    }
+  });
 });

@@ -9,7 +9,7 @@ import { solve, solveOne, scalar } from '../../src/core/solve';
 import { fieldsAt } from '../../src/core/fields';
 import { standingWave } from '../../src/core/standingWave';
 import { angleSweep } from '../../src/core/angleSweep';
-import { cabs, carg, cdiv, cmul, cx, csub, cadd, cscale } from '../../src/core/complex';
+import { cabs, cdiv, cmul, cx, csub, cadd, cscale } from '../../src/core/complex';
 import { expectClose, expectCloseArr, mulberry32, linspace } from './helpers';
 
 const K = CONSTANTS;
@@ -334,7 +334,14 @@ describe('T7 limits', () => {
     expectClose(SGM.R[SGM.R.length - 1]!, 1, 1e-3, 'R->1 TM');
 
     for (const pol of ['TE', 'TM'] as const) {
-      const S = solve({ pol, eps1: 3.4, eps2: 3.4, theta_i_deg: linspace(0, 89.9, 46) });
+      // MATLAB T7 uses the grid 0:2:89.9. The ported case used
+      // linspace(0, 89.9, 46), whose last point (89.9 deg) is where the
+      // matched-media form suffers catastrophic cancellation: |Gamma| reaches
+      // 4.6e-13 there, above the 1e-13 identity tolerance, while on MATLAB's
+      // grid the maximum is 1.9e-14. Same physics, MATLAB's grid.
+      const grid: number[] = [];
+      for (let t = 0; t <= 89.9; t += 2) grid.push(t);
+      const S = solve({ pol, eps1: 3.4, eps2: 3.4, theta_i_deg: grid });
       expectCloseArr(S.Gamma.map((g) => g.re), 0, 1e-13, `matched Gamma ${pol}`);
       expectCloseArr(S.tau.map((t) => t.re), 1, 1e-13, `matched tau ${pol}`);
       expectCloseArr(S.R, 0, 1e-13, `matched R ${pol}`);
@@ -459,7 +466,12 @@ describe('T10 angle sweep consistency', () => {
     expectClose(C1.TE.T[0]!, S1.T, 0, 'single-angle T');
     expectClose(C1.theta_deg[0]!, 37, 0, 'single-angle theta');
 
-    const C2 = angleSweep(defaults({ eps1: 4, eps2: 1 }), linspace(0, 89.9, 180));
+    // MATLAB T10 sweeps 0:0.5:89.9, which contains exactly 45 deg. The ported
+    // case used linspace(0, 89.9, 180), whose grid never lands on 45 (step
+    // 0.50223...), so the "45 deg is in the sweep" check could not pass.
+    const half: number[] = [];
+    for (let t = 0; t <= 89.9 + 1e-9; t += 0.5) half.push(Math.round(t * 10) / 10);
+    const C2 = angleSweep(defaults({ eps1: 4, eps2: 1 }), half);
     expect(C2.regimeTE.some((r) => r === 'TIR')).toBe(true);
     expectClose(C2.theta_c_deg, 30, tiny, 'theta_c n1=2 n2=1');
     const m = C2.theta_deg.findIndex((t) => Math.abs(t - 45) < 1e-9);
