@@ -12,6 +12,7 @@ import { cxTxt, eng, fixed, g6, phaseTxt } from '../../lib/format';
 import { S } from '../../i18n/en';
 import { anim, params, redrawTick, single, standing } from '../../state/store';
 import { Card } from '../widgets';
+import { Rich } from '../Rich';
 
 interface Row {
   type: string;
@@ -91,7 +92,7 @@ export function StandingTab(): JSX.Element {
                   x: W.z2.map((z) => z / lambda1),
                   y: W.Eenv2,
                   color: T.muted,
-                  label: 'transmitted |E|',
+                  label: S.standing.transmitted,
                   dash: [2, 2],
                   width: 1.2,
                 },
@@ -115,7 +116,7 @@ export function StandingTab(): JSX.Element {
                   x: W.z2.map((z) => z / lambda1),
                   y: W.Henv2,
                   color: T.muted,
-                  label: 'transmitted η₂|H|',
+                  label: S.standing.transmittedH,
                   dash: [2, 2],
                   width: 1.2,
                 },
@@ -137,15 +138,17 @@ export function StandingTab(): JSX.Element {
   }
 
   const lambda1 = S0.lambda1;
+  // With |Gamma| < 1 the minima are not zero: call them minimum/maximum (item 10).
+  const partial = Number.isFinite(S0.absGamma) && S0.absGamma < 1 - 1e-9;
   const rows: Row[] = [];
   for (const z of W.nodes.E.slice(0, 3)) {
-    rows.push({ type: 'E node', z, zn: z / lambda1, field: g6(envelopeAt(W.z, W.Eenv, z)) });
+    rows.push({ type: partial ? S.standing.minE : S.standing.nodeE, z, zn: z / lambda1, field: g6(envelopeAt(W.z, W.Eenv, z)) });
   }
   for (const z of W.antinodes.E.slice(0, 2)) {
-    rows.push({ type: 'E antinode', z, zn: z / lambda1, field: g6(envelopeAt(W.z, W.Eenv, z)) });
+    rows.push({ type: partial ? S.standing.maxE : S.standing.antinodeE, z, zn: z / lambda1, field: g6(envelopeAt(W.z, W.Eenv, z)) });
   }
   for (const z of W.nodes.H.slice(0, 2)) {
-    rows.push({ type: 'H node', z, zn: z / lambda1, field: '0 (ideal)' });
+    rows.push({ type: partial ? S.standing.minH : S.standing.nodeH, z, zn: z / lambda1, field: partial ? g6(envelopeAt(W.z, W.Henv, z)) : '0 (ideal)' });
   }
 
   return (
@@ -162,7 +165,9 @@ export function StandingTab(): JSX.Element {
               <tr>
                 <th>{S.standing.tableType}</th>
                 <th>{S.standing.tableZ}</th>
-                <th>{S.standing.tableZn}</th>
+                <th>
+                  <Rich text={S.standing.tableZn} />
+                </th>
                 <th>{S.standing.tableField}</th>
               </tr>
             </thead>
@@ -183,6 +188,7 @@ export function StandingTab(): JSX.Element {
               )}
             </tbody>
           </table>
+          {partial ? <p class="hint">{S.standing.partial}</p> : null}
         </Card>
 
         <Card title={S.standing.notes}>

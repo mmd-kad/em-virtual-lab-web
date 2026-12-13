@@ -1,16 +1,19 @@
 /**
  * Field Animation tab — two live maps (E and H) of the phasor cache.
  *
- * The rAF loop owns the clock: it advances anim.phase at `speed` × one cycle per
- * 3 s, redraws at most 30 fps and writes the φ read-out straight into the DOM, so
- * playing does not re-render the Preact tree. Counterpart of the MATLAB tab of
- * the same name (minus the removed k_i/k_r/k_t arrows).
+ * The rAF loop owns the clock: it advances anim.phase at `speed` x one cycle per
+ * 3 s, redraws at most 30 fps, writes the phi read-out straight into the DOM and
+ * pushes the phase to the sidebar slider (Phase 0, item 9), so playing does not
+ * re-render the Preact tree.
+ *
+ * Phase 0: the long read-out row is gone — the numbers it repeated now live in the
+ * single SummaryBar, and the map caption says which waves are drawn (item 4/6).
  */
 import { useEffect, useRef } from 'preact/hooks';
 import type { JSX } from 'preact';
 import type { FieldCache } from '../../core/fields';
 import { drawMap, mapSource, type MapSource, type Quiver } from '../../render/fieldmap';
-import { g6 } from '../../lib/format';
+import { sig } from '../../lib/format';
 import { S } from '../../i18n/en';
 import {
   activeEComp,
@@ -18,6 +21,7 @@ import {
   anim,
   eComp,
   eCompOptions,
+  emitPhase,
   fieldCache,
   hComp,
   hCompOptions,
@@ -25,17 +29,18 @@ import {
   redrawTick,
   requestRedraw,
   setView,
-  single,
   speed,
   type CompKey,
 } from '../../state/store';
 import { Field, NumField, Select, Toggle } from '../widgets';
+import { Rich } from '../Rich';
 
 const PERIOD_S = 3;
 
+const compText = (field: 'E' | 'H', c: CompKey): string => (c === 'mag' ? `|${field}|` : `${field}_{${c}}`);
+
 export function AnimationTab(): JSX.Element {
   const cache = fieldCache.value;
-  const S0 = single.value;
   const P = params.value;
   const eC = activeEComp.value;
   const hC = activeHComp.value;
@@ -43,13 +48,27 @@ export function AnimationTab(): JSX.Element {
   const eCanvas = useRef<HTMLCanvasElement>(null);
   const hCanvas = useRef<HTMLCanvasElement>(null);
   const phiLbl = useRef<HTMLSpanElement>(null);
-  const srcRef = useRef<{ e: MapSource | null; h: MapSource | null; q: Quiver | undefined }>({ e: null, h: null, q: undefined });
+  const srcRef = useRef<{ e: MapSource | null; h: MapSource | null; q: Quiver | undefined; capE: string; capH: string }>(
+    { e: null, h: null, q: undefined, capE: '', capH: '' },
+  );
   const drawFlag = useRef(true);
 
-  /** Pick the E/H sources for the current cache and component selection. */
+  /** Which of the three waves are displayed — the caption names them (item 18 groundwork). */
+  const waveSuffix = ((): string => {
+    const on: string[] = [];
+    if (P.view.show_incident) on.push(S.animation.incident.toLowerCase());
+    if (P.view.show_reflected) on.push(S.animation.reflected.toLowerCase());
+    if (P.view.show_transmitted) on.push(S.animation.transmitted.toLowerCase());
+    if (on.length === 3) return S.animation.totals;
+    if (on.length === 1 && P.view.show_incident) return S.animation.incidentOnly;
+    if (on.length === 1 && P.view.show_reflected) return S.animation.reflectedOnly;
+    if (on.length === 1 && P.view.show_transmitted) return S.animation.transmittedOnly;
+    return on.join(' + ');
+  })();
+
   const buildSources = (ph: FieldCache | null, ec: CompKey, hc: CompKey): void => {
     if (!ph) {
-      srcRef.current = { e: null, h: null, q: undefined };
+      srcRef.current = { e: null, h: null, q: undefined, capE: '', capH: '' };
       return;
     }
     const e = mapSource(ph, ec, 'E');
@@ -58,29 +77,37 @@ export function AnimationTab(): JSX.Element {
     const q: Quiver | undefined = inPlane
       ? { reX: ph.E.re.x, imX: ph.E.im.x, reZ: ph.E.re.z, imZ: ph.E.im.z }
       : undefined;
-    srcRef.current = { e, h, q };
+    srcRef.current = {
+      e,
+      h,
+      q,
+      capE: `${compText('E', ec)} [V/m] — ${waveSuffix}`,
+      capH: `${compText('H', hc)} [A/m] — ${waveSuffix}`,
+    };
     drawFlag.current = true;
   };
 
   useEffect(() => {
     buildSources(cache, eC, hC);
     drawFlag.current = true;
-  }, [cache, eC, hC, P.view.quiver]);
+    // waveSuffix is recomputed from params above on each render.
+  }, [cache, eC, hC, P.view.quiver, P.view.show_incident, P.view.show_reflected, P.view.show_transmitted]);
 
   useEffect(() => {
     let raf = 0;
     let last = 0;
     let acc = 0;
+    let emitAcc = 0;
     const onResize = (): void => {
       drawFlag.current = true;
     };
     window.addEventListener('resize', onResize);
 
     const draw = (): void => {
-      const { e, h, q } = srcRef.current;
+      const { e, h, q, capE, capH } = srcRef.current;
       const ph = anim.phase;
-      if (e && eCanvas.current) drawMap(eCanvas.current, e, ph, { quiver: q });
-      if (h && hCanvas.current) drawMap(hCanvas.current, h, ph, { quiver: q });
+      if (e && eCanvas.current) drawMap(eCanvas.current, e, ph, { quiver: q, caption: capE });
+      if (h && hCanvas.current) drawMap(hCanvas.current, h, ph, { quiver: q, caption: capH });
       if (phiLbl.current) phiLbl.current.textContent = `${(((ph * 180) / Math.PI) % 360).toFixed(0)}°`;
     };
 
@@ -89,8 +116,13 @@ export function AnimationTab(): JSX.Element {
       const dt = last ? Math.min(0.1, (t - last) / 1000) : 0;
       last = t;
       acc += dt;
+      emitAcc += dt;
       if (anim.playing) {
         anim.phase = (anim.phase + (speed.value * 2 * Math.PI * dt) / PERIOD_S) % (2 * Math.PI);
+        if (emitAcc >= 0.1) {
+          emitAcc = 0;
+          emitPhase(((anim.phase * 180) / Math.PI) % 360);
+        }
         if (acc >= 1 / 30) {
           acc = 0;
           draw();
@@ -105,19 +137,16 @@ export function AnimationTab(): JSX.Element {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);
     };
-    // Mounted once on purpose: the loop reads anim, speed and srcRef live, so it
-    // must not be torn down and rebuilt on every parameter change.
+    // Mounted once on purpose: the loop reads anim, speed and srcRef live.
   }, []);
 
-  /** The sidebar's phase slider writes here (degrees). */
   useEffect(() => {
-    const t = redrawTick.value;
-    void t;
+    void redrawTick.value;
     drawFlag.current = true;
   }, [redrawTick.value]);
 
   const compOptions = (o: CompKey[], field: 'E' | 'H'): Array<{ value: string; label: string }> =>
-    o.map((c) => ({ value: c, label: c === 'mag' ? `${field === 'E' ? '|E|' : '|H|'}` : `${field}_${c}` }));
+    o.map((c) => ({ value: c, label: compText(field, c) }));
 
   return (
     <div class="tab-body anim-tab">
@@ -157,7 +186,7 @@ export function AnimationTab(): JSX.Element {
           <Field label={S.animation.hMap}>
             <Select value={hC} options={compOptions(hCompOptions.value, 'H')} onChange={(v) => (hComp.value = v as CompKey)} />
           </Field>
-          <Field label={S.animation.window}>
+          <Field label={<Rich text={S.animation.window} />}>
             <NumField
               value={P.view.win_z}
               min={0.5}
@@ -179,20 +208,13 @@ export function AnimationTab(): JSX.Element {
         </div>
       </div>
 
-      <div class="readout mono">
+      <div class="anim-strip mono">
         <span>
           φ = <span ref={phiLbl}>0°</span>
         </span>
-        <span>f = {g6(P.f_Hz)} Hz</span>
-        <span>λ₀ = {g6(S0 ? S0.lambda0 : NaN)} m</span>
-        <span>regime: {S0 ? S.regimes[S0.regime] : '—'}</span>
-        <span>
-          θi = {g6(S0 ? S0.theta_i_deg : NaN)}° · θr = {g6(S0 ? S0.theta_r_deg : NaN)}°
-          {S0 && !S0.is_PEC ? ` · θt = ${S0.is_TIR ? 'evanescent' : g6(S0.theta_t_deg) + '°'}` : ' · θt = —'}
-        </span>
         {cache ? (
           <span>
-            max |E| = {g6(cache.limE.mag)} V/m · max |H| = {g6(cache.limH.mag)} A/m
+            <Rich text={S.status.maxE} /> = {sig(cache.limE.mag, 4)} V/m · <Rich text={S.status.maxH} /> = {sig(cache.limH.mag, 4)} A/m
           </span>
         ) : null}
         {cache?.clamped ? <span class="warn-text">{S.animation.clamped}</span> : null}

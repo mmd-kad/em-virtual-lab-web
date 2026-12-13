@@ -42,6 +42,23 @@
   box-sizing: border-box;
 }
 
+/* Real sub/superscripts without disturbing the line box (item 7). */
+sub,
+sup {
+  font-size: 0.72em;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+
+sup {
+  top: -0.42em;
+}
+
+sub {
+  bottom: -0.24em;
+}
+
 html,
 body {
   margin: 0;
@@ -123,8 +140,14 @@ body {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  flex: 1 1 140px;
   min-width: 0;
+}
+
+/* Only a field inside a horizontal .row shares that row's width. Inside the
+   sidebar column the previous `flex: 1 1 140px` made every group grow and left
+   the ~180px empty band the audit found (item 1). */
+.row > .field {
+  flex: 1 1 140px;
 }
 
 .field-label {
@@ -196,18 +219,26 @@ body {
 }
 
 .slider-row {
-  display: grid;
-  grid-template-columns: 52px 1fr 54px;
+  display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+}
+
+.slider-row .field-label {
+  flex: 0 0 auto;
+  min-width: 26px;
 }
 
 .slider {
+  flex: 1 1 auto;
   width: 100%;
+  min-width: 0;
   accent-color: var(--accent);
 }
 
 .slider-value {
+  flex: 0 0 54px;
   color: var(--text);
   font-size: 11px;
   text-align: right;
@@ -238,8 +269,19 @@ body {
 }
 
 .btn:disabled {
-  opacity: 0.4;
+  /* Muted rather than faded: #8b98b5 on #161d2c is 5.5:1, so the label stays
+     readable and the reason can be spelled out underneath (item 5). */
+  color: var(--muted);
+  background: transparent;
+  border-color: var(--border);
   cursor: not-allowed;
+}
+
+.btn-reason {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.45;
 }
 
 .btn.primary {
@@ -499,11 +541,11 @@ body {
   gap: 10px;
 }
 
-.readout {
+.anim-strip {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 18px;
-  padding: 8px 10px;
+  gap: 4px 16px;
+  padding: 6px 10px;
   border-radius: var(--radius);
   border: 1px solid var(--border);
   background: var(--panel);
@@ -588,8 +630,30 @@ body {
 }
 
 .eq-body {
+  /* Scrolls only when a formula is actually wider than the column, and never
+     takes a Tab stop (the element carries tabindex="-1" in ResultsTab). */
   overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
   color: var(--text);
+}
+
+.eq-body::-webkit-scrollbar,
+.report::-webkit-scrollbar {
+  height: 6px;
+}
+
+.eq-body::-webkit-scrollbar-thumb,
+.report::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 3px;
+}
+
+.eq-body::-webkit-scrollbar-button,
+.report::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .eq-body .katex-display {
@@ -602,21 +666,42 @@ body {
 
 /* ------------------------------------------------------------------ status */
 
-.status {
+.summary {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  padding: 7px 12px;
+  align-items: baseline;
+  gap: 3px 0;
+  padding: 6px 12px;
   border-top: 1px solid var(--border);
   background: var(--panel);
   color: var(--text);
   font-size: 11.5px;
 }
 
-.status i {
+.summary-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding-right: 12px;
+  margin-right: 12px;
+  border-right: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.summary-item:last-child {
+  border-right: none;
+  margin-right: 0;
+  padding-right: 0;
+}
+
+.summary-item > i {
   color: var(--muted);
   font-style: normal;
-  margin-right: 3px;
+}
+
+.summary-item > b {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ------------------------------------------------------------------ narrow */

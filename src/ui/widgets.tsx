@@ -16,7 +16,7 @@ export function Card(props: { title?: string; children: ComponentChildren; class
   );
 }
 
-export function Field(props: { label: string; children: ComponentChildren; hint?: string }): JSX.Element {
+export function Field(props: { label: ComponentChildren; children: ComponentChildren; hint?: string }): JSX.Element {
   return (
     <label class="field">
       <span class="field-label">{props.label}</span>
@@ -116,27 +116,54 @@ export function NumField(props: {
 }
 
 export function Slider(props: {
-  label?: string;
+  label?: ComponentChildren;
   min: number;
   max: number;
   step: number;
   value: number;
   onInput: (v: number) => void;
   format?: (v: number) => string;
+  /** The animation loop writes straight into these while playing (Phase 0, item 9):
+   *  the phase slider and its read-out follow φ without a re-render. */
+  inputRef?: { current: HTMLInputElement | null };
+  valueRef?: { current: HTMLSpanElement | null };
+  ariaLabel?: string;
+  /** Manual mode: the DOM owns the value (the animation clock writes it), so the
+   *  vnode never carries `value` and a re-render cannot clobber the position. */
+  manual?: boolean;
 }): JSX.Element {
+  const local = useRef<HTMLInputElement>(null);
+  const inputEl = props.inputRef ?? local;
   return (
     <div class="slider-row">
       {props.label ? <span class="field-label">{props.label}</span> : null}
       <input
+        ref={(el) => {
+          inputEl.current = el;
+        }}
         class="slider"
         type="range"
         min={props.min}
         max={props.max}
         step={props.step}
-        value={props.value}
-        onInput={(e) => props.onInput(Number((e.currentTarget as HTMLInputElement).value))}
+        {...(props.manual ? {} : { value: props.value })}
+        aria-label={props.ariaLabel}
+        onInput={(e) => {
+          const v = Number((e.currentTarget as HTMLInputElement).value);
+          props.onInput(v);
+          // In manual mode the read-out is DOM-owned as well: keep it in step with
+          // the thumb while dragging (no re-render involved).
+          if (props.manual && props.valueRef?.current) props.valueRef.current.textContent = props.format ? props.format(v) : String(v);
+        }}
       />
-      <span class="slider-value mono">{props.format ? props.format(props.value) : String(props.value)}</span>
+      <span
+        ref={(el) => {
+          if (props.valueRef) props.valueRef.current = el;
+        }}
+        class="slider-value mono"
+      >
+        {props.format ? props.format(props.value) : String(props.value)}
+      </span>
     </div>
   );
 }

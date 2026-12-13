@@ -4,7 +4,8 @@
  * Everything is drawn in CSS pixels after ctx.scale(dpr, dpr), so the layout
  * numbers below are readable and independent of the display's scaling.
  */
-import { FONT, FONT_SMALL, T } from './theme';
+import { FONT_SMALL, T } from './theme';
+import { drawRich, richTextWidth } from './rich';
 
 export interface Sized {
   ctx: CanvasRenderingContext2D;
@@ -101,7 +102,24 @@ export function drawPlot(canvas: HTMLCanvasElement, o: PlotOpts): void {
   ctx.fillRect(0, 0, w, h);
 
   const hasLegend = o.legend !== false && o.series.some((x) => x.label);
-  const m = { l: 52, r: 10, t: o.title ? 22 : 10, b: o.xlabel ? 34 : 22 };
+
+  // ---- legend box measured first, so the plot area can make room for it (item 3)
+  const legendFont = { size: 10.5, color: T.text, family: undefined };
+  const legendItems = o.series.filter((x) => x.label);
+  const legendW = legendItems.length
+    ? Math.min(
+        w * 0.55,
+        Math.max(...legendItems.map((x) => richTextWidth(ctx, x.label ?? '', legendFont))) + 34,
+      )
+    : 0;
+  const legendH = legendItems.length * 14 + 8;
+
+  const m = {
+    l: 54,
+    r: Math.max(12, hasLegend ? 8 : 12),
+    t: o.title ? 24 : 12,
+    b: o.xlabel ? 36 : 24,
+  };
   const pw = Math.max(10, w - m.l - m.r);
   const ph = Math.max(10, h - m.t - m.b);
 
@@ -174,7 +192,7 @@ export function drawPlot(canvas: HTMLCanvasElement, o: PlotOpts): void {
     ctx.fillText(trimNum(v), px, m.t + ph + 5);
   }
 
-  // vertical markers (Brewster / critical angle)
+  // vertical markers (Brewster / critical / current angle)
   for (const vl of o.vlines ?? []) {
     if (!Number.isFinite(vl.x) || vl.x < x0 || vl.x > x1) continue;
     const px = sx(vl.x);
@@ -188,22 +206,22 @@ export function drawPlot(canvas: HTMLCanvasElement, o: PlotOpts): void {
     ctx.stroke();
     ctx.restore();
     if (vl.label) {
-      ctx.fillStyle = vl.color;
-      ctx.font = FONT_SMALL;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'top';
-      ctx.fillText(vl.label, px + 3, m.t + 2);
+      // clamp so a marker near the right edge keeps its label inside the frame
+      const lw = richTextWidth(ctx, vl.label, { size: 10, color: vl.color });
+      const lx = px + 3 + lw > m.l + pw ? px - 3 - lw : px + 3;
+      drawRich(ctx, vl.label, lx, m.t + 12, { size: 10, color: vl.color, baseline: 'alphabetic' });
     }
-    ctx.textAlign = 'center';
   }
 
   if (o.zeroLine) {
+    ctx.save();
     ctx.strokeStyle = T.axis;
     ctx.setLineDash([]);
     ctx.beginPath();
     ctx.moveTo(m.l, sy(0));
     ctx.lineTo(m.l + pw, sy(0));
     ctx.stroke();
+    ctx.restore();
   }
 
   // series
@@ -266,49 +284,45 @@ export function drawPlot(canvas: HTMLCanvasElement, o: PlotOpts): void {
   ctx.lineWidth = 1;
   ctx.strokeRect(m.l, m.t, pw, ph);
 
-  // labels
-  ctx.fillStyle = T.text;
-  ctx.font = FONT;
+  // labels (rich: real subscripts, never `lambda0`)
   if (o.title) {
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.fillText(o.title, m.l, 6);
+    drawRich(ctx, o.title, m.l, 6, { size: 12, color: T.text, weight: 600, baseline: 'top' });
   }
   if (o.xlabel) {
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'bottom';
-    ctx.fillStyle = T.muted;
-    ctx.fillText(o.xlabel, m.l + pw / 2, h - 4);
+    drawRich(ctx, o.xlabel, m.l + pw / 2, h - 4, { size: 10.5, color: T.muted, align: 'center', baseline: 'alphabetic' });
   }
   if (o.ylabel) {
     ctx.save();
-    ctx.translate(12, m.t + ph / 2);
+    ctx.translate(13, m.t + ph / 2);
     ctx.rotate(-Math.PI / 2);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = T.muted;
-    ctx.fillText(o.ylabel, 0, 0);
+    drawRich(ctx, o.ylabel, 0, 0, { size: 10.5, color: T.muted, align: 'center', baseline: 'middle' });
     ctx.restore();
   }
 
-  // legend
+  // legend: inside the frame, on a translucent plate, never clipped
   if (hasLegend) {
-    let ly = m.t + 6;
-    ctx.font = FONT_SMALL;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    for (const sr of o.series) {
-      if (!sr.label) continue;
+    const bx = m.l + pw - Math.min(legendW, pw - 8) - 6;
+    const by = m.t + 6;
+    const bw = Math.min(legendW, pw - 12);
+    ctx.fillStyle = 'rgba(12,17,27,0.78)';
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') ctx.roundRect(bx, by, bw, legendH, 4);
+    else ctx.rect(bx, by, bw, legendH);
+    ctx.fill();
+    ctx.strokeStyle = T.border;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    let ly = by + 11;
+    for (const sr of legendItems) {
       ctx.strokeStyle = sr.color;
       ctx.lineWidth = 2;
       ctx.setLineDash([]);
       ctx.beginPath();
-      ctx.moveTo(m.l + pw - 96, ly);
-      ctx.lineTo(m.l + pw - 78, ly);
+      ctx.moveTo(bx + 7, ly - 3);
+      ctx.lineTo(bx + 19, ly - 3);
       ctx.stroke();
-      ctx.fillStyle = T.text;
-      ctx.fillText(sr.label, m.l + pw - 74, ly);
-      ly += 13;
+      drawRich(ctx, sr.label ?? '', bx + 23, ly, { size: 10.5, color: T.text, baseline: 'middle' });
+      ly += 14;
     }
   }
 }

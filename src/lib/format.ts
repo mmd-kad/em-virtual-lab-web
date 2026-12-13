@@ -85,3 +85,49 @@ export function pct(v: number): string {
   if (Number.isNaN(v)) return 'undefined';
   return `${(100 * v).toFixed(2)}%`;
 }
+
+/* ------------------------------------------------------------------ display */
+
+/** True minus sign for display numbers (the report stays ASCII). */
+export const minus = (s: string): string => s.replace(/^-/, '\u2212').replace(/e-/, 'e\u2212');
+
+/** Max n significant digits, trailing zeros stripped, display minus sign. */
+export function sig(v: number, n = 4): string {
+  if (Number.isNaN(v)) return 'undefined';
+  if (!Number.isFinite(v)) return v > 0 ? '\u221e' : '\u2212\u221e';
+  if (v === 0) return '0';
+  const s = v.toPrecision(n);
+  const t = s.includes('e') ? s : s.includes('.') ? s.replace(/\.?0+$/, '') : s;
+  return minus(t);
+}
+
+/** Readable frequency: 1.00 GHz instead of 1e9 Hz (Phase 0, item 6). */
+export function freq(v: number): string {
+  if (!Number.isFinite(v)) return 'undefined';
+  const units: Array<[number, string]> = [
+    [1e12, 'THz'],
+    [1e9, 'GHz'],
+    [1e6, 'MHz'],
+    [1e3, 'kHz'],
+  ];
+  for (const [scale, unit] of units) {
+    // Keep the significant digits: 1.00 GHz, 1.50 GHz, 10.0 GHz (plan Phase 0 §3.6).
+    if (Math.abs(v) >= scale) return `${(v / scale).toPrecision(3)} ${unit}`;
+  }
+  return `${v.toPrecision(3)} Hz`;
+}
+
+/** Compact scientific label for canvas scales: 3.19e-3 (no clipping, item 3). */
+export function sci(v: number): string {
+  if (!Number.isFinite(v)) return v > 0 ? '\u221e' : '\u2212\u221e';
+  if (v === 0) return '0';
+  const a = Math.abs(v);
+  if (a >= 1e-3 && a < 1e4) return minus(String(Number(v.toPrecision(3))));
+  const [m, e] = v.toExponential(2).split('e');
+  return `${minus(m!)}e${minus(e!)}`;
+}
+
+/** Length in metres with the engineering suffix, used next to frequencies. */
+export function length(v: number): string {
+  return eng(v, 'm', 4);
+}

@@ -1,0 +1,102 @@
+/**
+ * Rich text for canvas labels: real sub/superscripts instead of `E_y` / `λ0`.
+ *
+ * Markup (the same one the i18n strings use, see src/ui/Rich.tsx):
+ *   `E_{y}`, `λ_{0}`, `|H|^{2}` — braces optional for a single character: `E_y`.
+ * Sub/superscripts are drawn at 70 % size with a shifted baseline, so the text
+ * reads like a typeset symbol rather than a label with an underscore in it.
+ * Meta on canvas is real meta: every canvas label in the app goes through here.
+ */
+import { FONT_FAMILY } from './theme';
+
+export interface RichPart {
+  text: string;
+  sub?: boolean;
+  sup?: boolean;
+  italic?: boolean;
+}
+
+const MARK = /([_^])(?:\{([^}]*)\}|(.))/;
+
+/** Parse the markup into parts. Text without markup yields one plain part. */
+export function parseRich(s: string): RichPart[] {
+  const out: RichPart[] = [];
+  let rest = s;
+  while (rest.length) {
+    const m = MARK.exec(rest);
+    if (!m) {
+      out.push({ text: rest });
+      break;
+    }
+    const at = m.index;
+    if (at > 0) out.push({ text: rest.slice(0, at) });
+    const kind = m[1];
+    const body = m[2] ?? m[3] ?? '';
+    out.push(kind === '_' ? { text: body, sub: true } : { text: body, sup: true });
+    rest = rest.slice(at + m[0].length);
+  }
+  return out;
+}
+
+export interface RichOpts {
+  size: number;
+  color: string;
+  family?: string;
+  weight?: number | string;
+  align?: 'left' | 'center' | 'right';
+  baseline?: 'top' | 'middle' | 'bottom' | 'alphabetic';
+  italic?: boolean;
+}
+
+const SUB_SCALE = 0.7;
+const SUB_DROP = 0.24;
+
+function fontFor(o: RichOpts, part?: RichPart): string {
+  const italic = part?.italic ?? o.italic;
+  const size = o.size * (part?.sub || part?.sup ? SUB_SCALE : 1);
+  return `${italic ? 'italic ' : ''}${o.weight ?? 400} ${size}px ${o.family ?? FONT_FAMILY}`;
+}
+
+/** Total width of the laid-out parts, in CSS pixels. */
+export function richWidth(ctx: CanvasRenderingContext2D, parts: RichPart[], o: RichOpts): number {
+  const prev = ctx.font;
+  let w = 0;
+  for (const p of parts) {
+    ctx.font = fontFor(o, p);
+    w += ctx.measureText(p.text).width;
+  }
+  ctx.font = prev;
+  return w;
+}
+
+/** Draw the parts at (x, y) honouring alignment and baseline. */
+export function drawRichText(ctx: CanvasRenderingContext2D, parts: RichPart[], x: number, y: number, o: RichOpts): void {
+  const total = richWidth(ctx, parts, o);
+  const align = o.align ?? 'left';
+  let cx = align === 'center' ? x - total / 2 : align === 'right' ? x - total : x;
+  const prevAlign = ctx.textAlign;
+  const prevBaseline = ctx.textBaseline;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = o.color;
+  for (const p of parts) {
+    ctx.font = fontFor(o, p);
+    const size = o.size * (p.sub || p.sup ? SUB_SCALE : 1);
+    ctx.textBaseline = 'alphabetic';
+    if (p.sup) ctx.fillText(p.text, cx, y - o.size * SUB_DROP);
+    else if (p.sub) ctx.fillText(p.text, cx, y + size * SUB_DROP + o.size * 0.06);
+    else ctx.fillText(p.text, cx, y);
+    cx += ctx.measureText(p.text).width;
+  }
+  ctx.textAlign = prevAlign;
+  ctx.textBaseline = prevBaseline;
+}
+
+/** Convenience: draw a markup string. */
+export function drawRich(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, o: RichOpts): void {
+  drawRichText(ctx, parseRich(s), x, y, o);
+}
+
+/** Convenience: measure a markup string. */
+export function richTextWidth(ctx: CanvasRenderingContext2D, s: string, o: RichOpts): number {
+  return richWidth(ctx, parseRich(s), o);
+}

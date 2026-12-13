@@ -55,7 +55,9 @@ export function ResultsTab(): JSX.Element {
         <div class="report-actions">
           <Button label={copied ? S.results.copied : S.results.copy} kind="ghost" onClick={() => void copy()} />
         </div>
-        <pre class="report mono">{lines.join('\n')}</pre>
+        <pre class="report mono" tabindex={-1}>
+          {lines.join('\n')}
+        </pre>
       </Card>
 
       <Card title={S.results.theoryTitle} class="theory-card">
@@ -63,7 +65,7 @@ export function ResultsTab(): JSX.Element {
           {html.map((eq, i) => (
             <div class="eq" key={i}>
               <span class="eq-note">{eq.note}</span>
-              <div class="eq-body" dangerouslySetInnerHTML={{ __html: eq.html }} />
+              <div class="eq-body" tabindex={-1} dangerouslySetInnerHTML={{ __html: eq.html }} />
             </div>
           ))}
         </div>

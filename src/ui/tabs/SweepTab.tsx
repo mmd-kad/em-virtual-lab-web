@@ -13,6 +13,7 @@ import { fixed } from '../../lib/format';
 import { S } from '../../i18n/en';
 import { plotMode, sweep } from '../../state/store';
 import { Card, Select } from '../widgets';
+import { Rich } from '../Rich';
 
 export function SweepTab(): JSX.Element {
   const C = sweep.value;
@@ -145,9 +146,12 @@ export function SweepTab(): JSX.Element {
           onChange={(v) => (plotMode.value = v as 'coef' | 'power')}
         />
         <span class="hint mono">
-          {angles
-            .map((a) => `${a.label} = ${Number.isFinite(a.v) ? `${fixed(a.v, 3)}°` : '—'}`)
-            .join('   ·   ')}
+          {angles.map((a, i) => (
+            <>
+              {i > 0 ? '   ·   ' : ''}
+              <Rich text={a.label} /> = {Number.isFinite(a.v) ? `${fixed(a.v, 3)}°` : '—'}
+            </>
+          ))}
         </span>
       </div>
       <div class="grid-2">

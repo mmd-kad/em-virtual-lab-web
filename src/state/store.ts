@@ -49,6 +49,43 @@ export function requestRedraw(): void {
   redrawTick.value++;
 }
 
+/* ------------------------------------------------------- phase transport */
+
+export type PhaseListener = (deg: number) => void;
+
+const phaseListeners = new Set<PhaseListener>();
+
+/** Subscribe to the animation clock (used by the phase slider, item 9). */
+export function onPhaseChange(cb: PhaseListener): () => void {
+  phaseListeners.add(cb);
+  return () => phaseListeners.delete(cb);
+}
+
+/** Push the current phase to DOM subscribers without touching the Preact tree. */
+export function emitPhase(deg: number): void {
+  for (const cb of phaseListeners) cb(deg);
+}
+
+/** Drag the phase slider: set φ and pause (the plan keeps that behaviour). */
+export function setPhaseDeg(deg: number): void {
+  anim.phase = (deg * Math.PI) / 180;
+  playing.value = false;
+  anim.playing = false;
+  requestRedraw();
+}
+
+/** Current phase in degrees (the slider's seed value after a re-render). */
+export function phaseDegrees(): number {
+  return (((anim.phase * 180) / Math.PI) % 360 + 360) % 360;
+}
+
+/** ⟲ φ = 0: reset the phase without stopping playback. */
+export function resetPhase(): void {
+  anim.phase = 0;
+  emitPhase(0);
+  requestRedraw();
+}
+
 /** The scalar incidence angle. Params allows an array (angle sweeps); the app
  *  always drives a single angle, so the panels read this. */
 export const theta = computed<number>(() => {

@@ -2,39 +2,63 @@
  * The always-visible control panel — the web counterpart of the "Controls" panel
  * in gui/EM_VirtualLab.m: medium model, polarization, frequency, incidence angle,
  * the three angle shortcuts, the preset list, reset, and the animation transport.
+ *
+ * Phase 0 changes: the angle is shown in two places only (input + slider read-out),
+ * the slider track is full width, disabled shortcuts explain themselves in text,
+ * and the phase slider follows phi while playing (written straight into the DOM).
  */
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { PRESETS } from '../core/presets';
 import { S } from '../i18n/en';
 import {
   anim,
-  theta,
   applyPreset,
   gotoBrewster,
   gotoCritical,
   gotoNormal,
+  onPhaseChange,
+  phaseDegrees,
   params,
   playing,
   resetAll,
+  resetPhase,
   setFrequency,
   setMode,
+  setPhaseDeg,
   setPol,
   setTheta,
   solution,
   speed,
+  theta,
 } from '../state/store';
 import { Button, Field, NumField, Select, Slider } from './widgets';
+import { Rich } from './Rich';
 
-export function Sidebar(props: { onPhase: (deg: number) => void }): JSX.Element {
+export function Sidebar(): JSX.Element {
   const P = params.value;
   const S0 = solution.value.S;
   const [unit, setUnit] = useState<'GHz' | 'MHz'>('GHz');
   const scale = unit === 'GHz' ? 1e9 : 1e6;
-  const [phaseDeg, setPhaseDeg] = useState(0);
+  const phaseInput = useRef<HTMLInputElement>(null);
+  const phaseValue = useRef<HTMLSpanElement>(null);
 
   const brewsterOk = !!S0 && Number.isFinite(S0.theta_B_deg);
   const criticalOk = !!S0 && Number.isFinite(S0.theta_c_deg) && S0.mode !== 'pec';
+
+  /** Write the phase straight into the slider and its read-out (item 9). */
+  const showPhase = (deg: number): void => {
+    if (phaseInput.current) phaseInput.current.value = String(deg);
+    if (phaseValue.current) phaseValue.current.textContent = `${deg.toFixed(0)}°`;
+  };
+
+  /** Follow the animation clock without re-rendering the tree. */
+  useEffect(() => onPhaseChange(showPhase), []);
+
+  /** The slider is manual: after any re-render, re-seed it from the clock. */
+  useEffect(() => {
+    showPhase(phaseDegrees());
+  });
 
   return (
     <aside class="sidebar">
@@ -82,7 +106,7 @@ export function Sidebar(props: { onPhase: (deg: number) => void }): JSX.Element 
         </div>
       </Field>
 
-      <Field label={`${S.controls.theta}  ·  ${theta.value.toFixed(2)}°`}>
+      <Field label={<Rich text={S.controls.theta} />}>
         <NumField
           value={theta.value}
           min={0}
@@ -92,6 +116,8 @@ export function Sidebar(props: { onPhase: (deg: number) => void }): JSX.Element 
         />
       </Field>
       <Slider
+        label={<Rich text={S.controls.thetaShort} />}
+        ariaLabel="Incidence angle in degrees"
         min={0}
         max={89.9}
         step={0.1}
@@ -107,16 +133,23 @@ export function Sidebar(props: { onPhase: (deg: number) => void }): JSX.Element 
           onClick={gotoBrewster}
           kind="ghost"
           disabled={!brewsterOk}
-          title={brewsterOk && S0 ? `θB = ${S0.theta_B_deg.toFixed(3)}°  [${S0.theta_B_src}]` : 'no Brewster angle here'}
+          title={brewsterOk && S0 ? `theta_B = ${S0.theta_B_deg.toFixed(3)}° [${S0.theta_B_src}]` : S.common.noBrewster}
         />
         <Button
           label={S.common.goCritical}
           onClick={gotoCritical}
           kind="ghost"
           disabled={!criticalOk}
-          title={criticalOk && S0 ? `θc = ${S0.theta_c_deg.toFixed(3)}°` : 'no critical angle here'}
+          title={criticalOk && S0 ? `theta_c = ${S0.theta_c_deg.toFixed(3)}°` : S.common.noCritical}
         />
       </div>
+      {!brewsterOk || !criticalOk ? (
+        <p class="btn-reason">
+          {P.mode === 'pec'
+            ? S.common.pecNotApplicable
+            : `${!brewsterOk ? S.common.noBrewster : ''}${!brewsterOk && !criticalOk ? ' ' : ''}${!criticalOk ? S.common.noCritical : ''}`}
+        </p>
+      ) : null}
 
       <Field label={S.controls.presets}>
         <Select
@@ -144,9 +177,11 @@ export function Sidebar(props: { onPhase: (deg: number) => void }): JSX.Element 
             anim.playing = playing.value;
           }}
         />
+        <Button label={S.common.phaseReset} kind="ghost" onClick={resetPhase} title="Reset the phase to 0 without stopping" />
       </div>
       <Slider
         label={S.common.speed}
+        ariaLabel="Animation speed"
         min={0.1}
         max={5}
         step={0.1}
@@ -157,16 +192,17 @@ export function Sidebar(props: { onPhase: (deg: number) => void }): JSX.Element 
         format={(v) => `${v.toFixed(1)}×`}
       />
       <Slider
-        label={S.common.phase}
+        label={<Rich text={S.common.phase} />}
+        ariaLabel="Phase in degrees"
         min={0}
         max={360}
         step={1}
-        value={phaseDeg}
-        onInput={(v) => {
-          setPhaseDeg(v);
-          props.onPhase(v);
-        }}
+        value={0}
+        onInput={(v) => setPhaseDeg(v)}
         format={(v) => `${v.toFixed(0)}°`}
+        inputRef={phaseInput}
+        valueRef={phaseValue}
+        manual
       />
     </aside>
   );

@@ -15,6 +15,8 @@ import type { FieldCache } from '../core/fields';
 import type { CompKey } from '../state/store';
 import { fit } from './plot';
 import { FONT_SMALL, T } from './theme';
+import { drawRich } from './rich';
+import { sci } from '../lib/format';
 
 export interface MapSource {
   Nx: number;
@@ -75,7 +77,7 @@ export function mapSource(ph: FieldCache, comp: CompKey, field: 'E' | 'H'): MapS
     }
   }
   const unit = field === 'E' ? 'V/m' : 'A/m';
-  const name = comp === 'mag' ? `|${field}|` : `${field}_${comp}`;
+  const name = comp === 'mag' ? `|${field}|` : `${field}_{${comp}}`;
   const wx = S.P.view.win_x * S.lambda0;
   const wz = S.P.view.win_z * S.lambda0;
   return {
@@ -167,8 +169,15 @@ function imgFor(src: MapSource): { canvas: HTMLCanvasElement; data: ImageData } 
 
 export interface MapOpts {
   quiver?: Quiver;
-  /** Colour-bar caption, e.g. "E_y [V/m]". */
+  /** Colour-bar caption, e.g. "E_y [V/m]". Markup is allowed (item 7). */
   caption?: string;
+}
+
+/** Rounded rectangle with a plain-rect fallback for older canvas builds. */
+function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
+  ctx.beginPath();
+  if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, w, h, r);
+  else ctx.rect(x, y, w, h);
 }
 
 /** Draw one animation frame. `phase` is in radians. */
@@ -179,7 +188,12 @@ export function drawMap(canvas: HTMLCanvasElement, src: MapSource, phase: number
   ctx.fillStyle = T.panel;
   ctx.fillRect(0, 0, w, h);
 
-  const m = { l: 46, r: 58, t: 22, b: 26 };
+  // ---- margins measured from the actual colour-bar labels (item 3: no clipping)
+  const cbLabels = src.signed ? [sci(src.scale), '0', sci(-src.scale)] : [sci(src.scale), '0'];
+  ctx.font = FONT_SMALL;
+  const cbw = 10;
+  const cbLabelW = Math.max(...cbLabels.map((l) => ctx.measureText(l).width));
+  const m = { l: 54, r: Math.ceil(cbw + cbLabelW + 20), t: 26, b: 30 };
   const pw = Math.max(10, w - m.l - m.r);
   const ph = Math.max(10, h - m.t - m.b);
 
@@ -218,33 +232,56 @@ export function drawMap(canvas: HTMLCanvasElement, src: MapSource, phase: number
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(off, 0, 0, src.Nx, src.Nz, m.l, m.t, pw, ph);
 
-  // ---- axis frame, interface, medium labels
+  // ---- geometry helpers
   const zSpan = src.zMax - src.zMin;
   const yOf = (z: number): number => m.t + ((z - src.zMin) / zSpan) * ph;
   const xOf = (x: number): number => m.l + ((x - src.xMin) / (src.xMax - src.xMin)) * pw;
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-  ctx.setLineDash([5, 4]);
-  ctx.lineWidth = 1.2;
+  // ---- interface: stronger line plus a "z = 0" tag at the right end (item 4)
+  const y0 = yOf(0);
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.moveTo(m.l, yOf(0));
-  ctx.lineTo(m.l + pw, yOf(0));
+  ctx.moveTo(m.l, y0);
+  ctx.lineTo(m.l + pw, y0);
   ctx.stroke();
-  ctx.setLineDash([]);
+  ctx.restore();
+  ctx.font = FONT_SMALL;
+  const zTag = 'z = 0';
+  const zTagW = ctx.measureText(zTag).width + 8;
+  ctx.fillStyle = 'rgba(10,14,22,0.78)';
+  rr(ctx, m.l + pw - zTagW - 4, y0 - 7, zTagW, 14, 3);
+  ctx.fill();
+  ctx.fillStyle = T.text;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(zTag, m.l + pw - zTagW, y0 + 1);
 
   ctx.strokeStyle = T.axis;
   ctx.lineWidth = 1;
   ctx.strokeRect(m.l, m.t, pw, ph);
 
-  ctx.font = FONT_SMALL;
-  ctx.fillStyle = 'rgba(255,255,255,0.9)';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
-  ctx.fillText('medium 1  (z < 0)', m.l + 5, m.t + 4);
-  ctx.textBaseline = 'bottom';
-  ctx.fillText('medium 2  (z > 0)', m.l + 5, m.t + ph - 4);
+  // ---- medium labels on a dark pill so they stay readable over red/orange bands
+  const pill = (text: string, top: boolean): void => {
+    ctx.font = FONT_SMALL;
+    const tw = ctx.measureText(text).width;
+    const boxW = tw + 10;
+    const boxH = 15;
+    const bx = m.l + 5;
+    const by = top ? m.t + 4 : m.t + ph - boxH - 4;
+    ctx.fillStyle = 'rgba(10,14,22,0.72)';
+    rr(ctx, bx, by, boxW, boxH, 3);
+    ctx.fill();
+    ctx.fillStyle = T.text;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, bx + 5, by + boxH / 2 + 0.5);
+  };
+  pill('medium 1  (z < 0)', true);
+  pill('medium 2  (z > 0)', false);
 
-  // ticks in wavelengths
+  // ---- ticks in wavelengths (rich text: x / lambda_0)
   ctx.fillStyle = T.muted;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
@@ -255,19 +292,18 @@ export function drawMap(canvas: HTMLCanvasElement, src: MapSource, phase: number
     ctx.fillText(`${Number((xv / src.lambda0).toFixed(2))}`, p, m.t + ph + 4);
   }
   ctx.save();
-  ctx.translate(10, m.t + ph / 2);
+  ctx.translate(11, m.t + ph / 2);
   ctx.rotate(-Math.PI / 2);
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('z / λ₀', 0, 0);
+  drawRich(ctx, 'z / \u03bb_{0}', 0, 0, {
+    size: 10, color: T.muted, align: 'center', baseline: 'middle',
+  });
   ctx.restore();
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'bottom';
-  ctx.fillText('x / λ₀', m.l + pw / 2, h - 2);
+  drawRich(ctx, 'x / \u03bb_{0}', m.l + pw / 2, h - 3, {
+    size: 10, color: T.muted, align: 'center', baseline: 'alphabetic',
+  });
 
   // ---- colour bar
   const cbx = m.l + pw + 12;
-  const cbw = 10;
   const cbh = ph * 0.72;
   const cby = m.t + ph * 0.14;
   const grad = ctx.createLinearGradient(0, cby + cbh, 0, cby);
@@ -283,19 +319,15 @@ export function drawMap(canvas: HTMLCanvasElement, src: MapSource, phase: number
   ctx.fillStyle = T.muted;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  const fmt = (v: number): string => (Math.abs(v) >= 1e-3 && Math.abs(v) < 1e4 ? v.toPrecision(3) : v.toExponential(1));
-  if (src.signed) {
-    ctx.fillText(fmt(src.scale), cbx + cbw + 4, cby);
-    ctx.fillText('0', cbx + cbw + 4, cby + cbh / 2);
-    ctx.fillText(`-${fmt(src.scale)}`, cbx + cbw + 4, cby + cbh);
-  } else {
-    ctx.fillText(fmt(src.scale), cbx + cbw + 4, cby);
-    ctx.fillText('0', cbx + cbw + 4, cby + cbh);
-  }
+  ctx.fillText(cbLabels[0]!, cbx + cbw + 4, cby);
+  ctx.fillText('0', cbx + cbw + 4, cby + cbh / 2);
+  ctx.fillText(cbLabels[2] ?? cbLabels[1]!, cbx + cbw + 4, cby + cbh);
+
+  // ---- caption (rich: real subscripts)
   ctx.fillStyle = T.text;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
-  ctx.fillText(opts.caption ?? `${src.label} [${src.unit}]`, m.l, 5);
+  drawRich(ctx, opts.caption ?? `${src.label} [${src.unit}]`, m.l, 6, {
+    size: 12.5, color: T.text, weight: 600, baseline: 'top',
+  });
 
   // ---- quiver (in-plane E, TM only)
   if (opts.quiver && src.signed) {
@@ -331,7 +363,6 @@ export function drawMap(canvas: HTMLCanvasElement, src: MapSource, phase: number
         ctx.moveTo(cx - ux / 2, cy - uz / 2);
         ctx.lineTo(cx + ux / 2, cy + uz / 2);
         ctx.stroke();
-        // arrow head
         const hx = cx + ux / 2;
         const hz = cy + uz / 2;
         const a = Math.atan2(uz, ux);

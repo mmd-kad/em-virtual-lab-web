@@ -9,6 +9,7 @@ import { cxTxt, eng, fixed, g6 } from '../../lib/format';
 import { S } from '../../i18n/en';
 import { applyMaterial, params, setMedia, single, swapMedia } from '../../state/store';
 import { Button, Card, Field, NumField, Select, Stat } from '../widgets';
+import { Rich } from '../Rich';
 
 export function MediaTab(): JSX.Element {
   const P = params.value;
@@ -19,10 +20,10 @@ export function MediaTab(): JSX.Element {
     <div class="tab-body media-tab">
       <div class="grid-2">
         <Card title={S.media.title1}>
-          <Field label={S.media.eps}>
+          <Field label={<Rich text={S.media.eps} />}>
             <NumField value={P.eps1} onCommit={(v) => setMedia(1, { eps: v })} min={1e-6} max={1e4} />
           </Field>
-          <Field label={S.media.mu}>
+          <Field label={<Rich text={S.media.mu} />}>
             <NumField value={P.mu1} onCommit={(v) => setMedia(1, { mu: v })} min={1e-6} max={1e4} />
           </Field>
           <Field label={S.media.sigma}>
@@ -31,10 +32,10 @@ export function MediaTab(): JSX.Element {
         </Card>
 
         <Card title={S.media.title2}>
-          <Field label={S.media.eps}>
+          <Field label={<Rich text={S.media.eps} />}>
             <NumField value={P.eps2} disabled={pec} onCommit={(v) => setMedia(2, { eps: v })} min={1e-6} max={1e4} />
           </Field>
-          <Field label={S.media.mu}>
+          <Field label={<Rich text={S.media.mu} />}>
             <NumField value={P.mu2} disabled={pec} onCommit={(v) => setMedia(2, { mu: v })} min={1e-6} max={1e4} />
           </Field>
           <Field label={S.media.sigma}>
@@ -43,7 +44,9 @@ export function MediaTab(): JSX.Element {
         </Card>
       </div>
 
-      {pec ? <p class="note">{S.media.pecNote}</p> : null}
+      {pec ? <p class="note">
+        <Rich text={S.media.pecNote} />
+      </p> : null}
 
       <div class="row gap">
         <Field label={S.controls.materials}>
@@ -58,7 +61,9 @@ export function MediaTab(): JSX.Element {
         <Button label={S.common.swap} kind="ghost" onClick={swapMedia} />
       </div>
 
-      <p class="hint">{S.media.hint}</p>
+      <p class="hint">
+        <Rich text={S.media.hint} />
+      </p>
 
       {S0 ? (
         <div class="grid-2">
