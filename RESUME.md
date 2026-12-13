@@ -1,50 +1,72 @@
 # RESUME — EM Virtual Lab (Web port)
 
-> Snapshot written after finding the shelved project (see session history, "پروژه متلب برخورد امواج").
-> Purpose: resume exactly here when power/work resumes. Nothing about this project was ever deployed.
+Status snapshot after the UI port (see git log for the exact state).
 
-## Layout
+## Where things are
 - MATLAB original (complete, public):  `I:\Hermes\Cloudflare-Projects\em-virtual-lab-matlab`
-  → remote `https://github.com/mmd-kad/em-virtual-lab` (main, clean, last commit 56e0a78)
-- Web port (this dir, INCOMPLETE):    `I:\Hermes\Cloudflare-Projects\em-virtual-lab-web`
-  → target: Cloudflare Worker `em-virtual-lab` (wrangler.jsonc, assets = ./dist)
-  → GitHub repo `mmd-kad/em-virtual-lab-web` EXISTS but contains only the T1 scaffold commit (29ed962).
-    The work in this folder was NEVER pushed, and there are ZERO GitHub Actions runs.
+  → `https://github.com/mmd-kad/em-virtual-lab` (main)
+- Web port (this repo, COMPLETE):      `I:\Hermes\Cloudflare-Projects\em-virtual-lab-web`
+  → `https://github.com/mmd-kad/em-virtual-lab-web` (main, CI green)
+  → Cloudflare Worker `em-virtual-lab` (static assets from ./dist) — **NOT UPLOADED YET**
 
-## What is actually DONE here
-- `src/core/*.ts` — full physics port of MATLAB `core/`: solve, fields, standingWave, angleSweep,
-  complex, constants, defaults, materials, presets  (9 files)
-- `tests/` — unit + fuzz + golden (golden fixtures exported from MATLAB: tests/fixtures/matlab_golden.json),
-  `tools/export_golden.m`, `tools/gen_icons.mjs`
-- Build/PWA/CI scaffolding: package.json, vite.config.ts, wrangler.jsonc, .github/workflows/{ci,deploy}.yml,
-  public/ (icons, _headers, 404.html), Wrangler deploy via wrangler-action + CLOUDFLARE_API_TOKEN/ACCOUNT_ID
+## What is done and verified
+- Physics core: full port of core/*.m (solve, fields, standingWave, angleSweep,
+  complex, constants, defaults, materials, presets). Golden fixtures exported from
+  MATLAB R2024a are compared in tests/golden/matlab_golden.test.ts (300+ cases,
+  8 significant digits).
+- UI: all five tabs of the MATLAB app are implemented in Preact + signals:
+  Field Animation (two animated phasor maps, component menus per polarization,
+  incident/reflected/transmitted toggles, quiver for the in-plane TM field,
+  window control), Media (eps/mu/sigma both half-spaces, quick materials, swap,
+  derived n/eta/lambda/alpha/tan-delta/skin depth), Standing Wave (E and H
+  envelopes + instantaneous curve + analytic node markers + extrema table +
+  notes), Coefficients vs Angle (|Gamma|, phase, |tau|, phase or the R/T pair,
+  Brewster/critical markers), Results and Theory (numeric report + KaTeX panel).
+- Verification actually performed (not assumed):
+  * `npm run typecheck`, `npm run lint`, `npm test` (5 files), `npm run build` — all green locally.
+  * GitHub Actions CI (typecheck + lint + test + build) — green on commit 18aafc0.
+  * `wrangler deploy --dry-run` — 82 asset files read from dist, bundle OK.
+  * Browser run (vite preview, 1440x900): all five tabs render, no console errors;
+    air->glass normal incidence gives Gamma=-0.2, tau=0.8, R=0.04, T=0.96, SWR=1.5;
+    preset p3 (Brewster TM) gives |Gamma|=0 at 56.31 deg; PEC gives Gamma=-1, T=0,
+    SWR=inf; preset p4 (glass->air 60 deg) gives |Gamma|=1, T=0, evanescent; the E
+    map shows the incident/reflected fringes and the evanescent decay; play advances
+    phi and the maps animate; invalid input shows the validation banner and the field
+    re-syncs to the last valid value.
 
-## What is MISSING (this is why it cannot build or deploy)
-- `src/main.tsx` — referenced by index.html but does not exist.
-- `src/i18n/`, `src/render/`, `src/state/`, `src/ui/`, `src/ui/tabs/`, `src/ui/widgets/` — EMPTY directories.
-  i.e. the whole UI/state/rendering layer was never written (or was lost). Physics core only.
-- `tests/e2e/` — empty.
-- `dist/` — no successful production build yet.
+## Test fixes made during the port (all justified in the test comments)
+- Matched-media (T7) and sweep (T10) grids now match MATLAB's 0:2:89.9 / 0:0.5:89.9.
+- Golden comparison: numpy-style allclose (ATOL 1e-14, RTOL 1e-8) because small
+  pieces of big parents (alpha, phases) and dust values (Aabs, Sz1) cannot be
+  compared purely relatively across two languages.
+- Fuzz suite: R+T=1 is asserted only for a lossless incident medium (for sigma1>0
+  the incident/reflected cross term carries real power: measured R+T = 1.0493 while
+  the total Sz is continuous to 4e-16). PEC no longer requires tangential-H
+  continuity (it jumps by Js) and the normal condition is mu*Hz, not Hz.
+- The state matrix really has 96 states, not the 106 the header claimed.
 
-## Fixes applied on this snapshot (build blockers)
-1. `src/core/angleSweep.ts` — `BrewsterSrc` was imported from `./defaults`; it actually lives in `./solve`.
-   Import corrected. (verified: this was the tsc error)
-2. `vite.config.ts` — `manualChunks` object form rejected by Vite 8 / rolldown types.
-   Rewritten as a function: `manualChunks: (id) => id.includes('/katex/') ? 'katex' : undefined`.
-3. Remaining build blocker: `Failed to resolve /src/main.tsx from index.html` → needs the UI layer.
+## Remaining work — the only blocker
+Deploy to Cloudflare. The stored token in `.secrets/emlab.env` (CF_TOKEN_EMLAB) is
+rejected by the API (code 9109, invalid token), and the GitHub repo has no
+CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID secrets, so the deploy job fails at
+wrangler-action while the CI job passes.
 
-## Test status (measured, not assumed)
-`npm test` → 5 files: 2 passed, 3 failed.
-- golden: 1 case only — TM dielectric th=60, eps=[2.25,1]: `Sz1` TS gives 0 vs MATLAB 1.08e-19
-  (relative-tolerance artifact on a value ~ machine zero; needs an absolute-epsilon floor in `cmpNum`).
-- unit `T7 limits`, unit `T10 angle sweep consistency`: failing.
-- fuzz: `R+T=1` deviation 4.8e-9 vs threshold 1e-9; plus the 106-state matrix assertion.
+To finish, one of:
+1. Write a fresh Cloudflare API token (Account -> Workers Scripts -> Edit) to
+   `.secrets/emlab.env` as `export CF_TOKEN_EMLAB=...` and run
+   `npx wrangler deploy` with CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID set; or
+2. Add the same two values as GitHub repo secrets so the existing
+   `.github/workflows/deploy.yml` publishes on every push; or
+3. `npx wrangler login` (OAuth in the browser) for a one-off local deploy.
 
-## Next steps (in order, when resuming)
-1. Decide UI scope: port of `gui/EM_VirtualLab.m` (7 tabs: media, coefficients, fields, standing wave,
-   results, ...) into Preact + i18n (fa/en) + canvas/SVG render layer. This is the bulk of the remaining work.
-2. Fix the 4 remaining test failures (see above); make `npm run build` green.
-3. Create RESUME-critical secrets, then: `git remote add origin https://github.com/mmd-kad/em-virtual-lab-web.git`,
-   push main → the existing deploy.yml runs ci + `wrangler deploy` → URL `https://em-virtual-lab.<account>.workers.dev`.
-   (Alternative without GitHub: local `npx wrangler login` + `npm run cf:deploy`; no local wrangler auth exists today.)
-4. Optional: custom domain + Persian landing text.
+After the first successful deploy the URL is `https://em-virtual-lab.<subdomain>.workers.dev`
+(the account's workers.dev subdomain is recorded in `.secrets/cf_subdomain_put.json`).
+
+## Notes for the next session
+- Local `wrangler` needed `npm i -D --no-save @cloudflare/workerd-windows-64@<workerd version>`
+  on this machine (the platform binary was missing), otherwise wrangler exits with
+  "The package @cloudflare/workerd-windows-64 could not be found".
+- `dist/`, `.wrangler/` and `node_modules/` are git-ignored; the UI code is ~3.1k lines
+  across src/state, src/render, src/lib, src/ui and src/i18n.
+- No automated UI tests: the coverage config covers src/core only. UI verification is
+  manual (see the checks above) — worth adding Playwright specs in tests/e2e later.
