@@ -102,7 +102,6 @@ body {
   align-items: center;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--border);
-  margin-bottom: 4px;
 }
 
 .brand-mark {
@@ -131,7 +130,6 @@ body {
 .divider {
   height: 1px;
   background: var(--border);
-  margin: 4px 0;
 }
 
 /* ------------------------------------------------------------------ controls */
