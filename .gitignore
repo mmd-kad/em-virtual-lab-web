@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.env*
+coverage/
+test-results/
+playwright-report/
+blob-report/
+*.local
+.DS_Store
+tests/fixtures/matlab_golden.json.tmp

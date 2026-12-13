@@ -1,0 +1,45 @@
+{
+  "name": "em-virtual-lab-web",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Web port of the EM Virtual Lab: plane-wave reflection and transmission at a planar interface, computed entirely in the browser.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test",
+    "cf:dev": "wrangler dev",
+    "cf:deploy": "wrangler deploy",
+    "bench": "vitest bench --run"
+  },
+  "dependencies": {
+    "@preact/signals": "2.11.4",
+    "katex": "0.19.1",
+    "preact": "11.2.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@preact/preset-vite": "2.10.6",
+    "@vitest/coverage-v8": "5.1.1",
+    "eslint": "10.15.0",
+    "jsdom": "31.0.1",
+    "prettier": "3.10.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.73.0",
+    "vite": "8.3.8",
+    "vite-plugin-pwa": "2.0.0",
+    "vitest": "5.1.1",
+    "wrangler": "4.165.0"
+  }
+}
