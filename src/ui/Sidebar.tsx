@@ -77,6 +77,7 @@ export function Sidebar(): JSX.Element {
             <NumField value={P.f_Hz / scale} onCommit={(v) => setFrequency(v * scale)} width="100%" />
             <Select
               value={unit}
+              ariaLabel={S.controls.freqUnit}
               options={[
                 { value: 'GHz', label: 'GHz' },
                 { value: 'MHz', label: 'MHz' },

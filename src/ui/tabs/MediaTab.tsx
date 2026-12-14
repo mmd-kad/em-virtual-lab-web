@@ -10,6 +10,7 @@ import { S } from '../../i18n/en';
 import { applyMaterial, params, setMedia, single, swapMedia } from '../../state/store';
 import { Button, Card, Field, NumField, Select, Stat } from '../widgets';
 import { Rich } from '../Rich';
+import { IconSwap } from '../icons';
 
 export function MediaTab(): JSX.Element {
   const P = params.value;
@@ -32,7 +33,7 @@ export function MediaTab(): JSX.Element {
         </Card>
 
         <div class="media-swap">
-          <Button label="⇄" kind="ghost" onClick={swapMedia} title={S.common.swap} />
+          <Button label={<IconSwap />} kind="ghost" onClick={swapMedia} title={S.common.swap} ariaLabel={S.common.swap} />
         </div>
 
         <Card title={S.media.title2}>
@@ -72,12 +73,12 @@ export function MediaTab(): JSX.Element {
         <div class="grid-2">
           <Card title={S.media.derived1}>
             <div class="stat-grid">
-              <Stat label="n₁" value={cxTxt(S0.n1.re, S0.n1.im, 5)} />
-              <Stat label="η₁ [Ω]" value={cxTxt(S0.eta1.re, S0.eta1.im, 5)} />
-              <Stat label="λ₁" value={eng(S0.lambda1, 'm')} />
-              <Stat label="α₁ [Np/m]" value={g6(S0.att1)} />
+              <Stat label="*n*_{1}" value={cxTxt(S0.n1.re, S0.n1.im, 5)} />
+              <Stat label="*η*_{1} [Ω]" value={cxTxt(S0.eta1.re, S0.eta1.im, 5)} />
+              <Stat label="*λ*₁" value={<Rich text={eng(S0.lambda1, 'm')} />} />
+              <Stat label="*α*_{1} [Np/m]" value={g6(S0.att1)} />
               <Stat label="tan δ₁" value={g6(S0.tan_delta1)} />
-              <Stat label="δs₁" value={Number.isFinite(S0.skin1) ? eng(S0.skin1, 'm') : '∞'} />
+              <Stat label="*δ*_{s1}" value={<Rich text={Number.isFinite(S0.skin1) ? eng(S0.skin1, 'm') : '∞'} />} />
             </div>
           </Card>
           <Card title={S.media.derived2}>
@@ -85,12 +86,12 @@ export function MediaTab(): JSX.Element {
               <p class="note">{S.controls.modePec}</p>
             ) : (
               <div class="stat-grid">
-                <Stat label="n₂" value={cxTxt(S0.n2.re, S0.n2.im, 5)} />
-                <Stat label="η₂ [Ω]" value={cxTxt(S0.eta2.re, S0.eta2.im, 5)} />
-                <Stat label="λ₂" value={eng(S0.lambda2, 'm')} />
-                <Stat label="α₂ [Np/m]" value={g6(S0.att2)} />
+                <Stat label="*n*_{2}" value={cxTxt(S0.n2.re, S0.n2.im, 5)} />
+                <Stat label="*η*_{2} [Ω]" value={cxTxt(S0.eta2.re, S0.eta2.im, 5)} />
+                <Stat label="*λ*₂" value={<Rich text={eng(S0.lambda2, 'm')} />} />
+                <Stat label="*α*_{2} [Np/m]" value={g6(S0.att2)} />
                 <Stat label="tan δ₂" value={g6(S0.tan_delta2)} />
-                <Stat label="δs₂" value={Number.isFinite(S0.skin2) ? eng(S0.skin2, 'm') : '∞'} />
+                <Stat label="*δ*_{s2}" value={<Rich text={Number.isFinite(S0.skin2) ? eng(S0.skin2, 'm') : '∞'} />} />
               </div>
             )}
           </Card>
@@ -100,11 +101,11 @@ export function MediaTab(): JSX.Element {
       <Card title="Propagation constants">
         {S0 ? (
           <div class="stat-grid four">
-            <Stat label="k₀ [rad/m]" value={g6(S0.k0)} />
-            <Stat label="k₁ [rad/m]" value={cxTxt(S0.k1.re, S0.k1.im, 5)} />
-            <Stat label="k₂ [rad/m]" value={pec ? 'PEC' : cxTxt(S0.k2.re, S0.k2.im, 5)} />
-            <Stat label="ω [rad/s]" value={g6(S0.omega)} />
-            <Stat label="λ₀" value={eng(S0.lambda0, 'm')} />
+            <Stat label="*k*_{0} [rad/m]" value={g6(S0.k0)} />
+            <Stat label="*k*_{1} [rad/m]" value={cxTxt(S0.k1.re, S0.k1.im, 5)} />
+            <Stat label="*k*_{2} [rad/m]" value={pec ? 'PEC' : cxTxt(S0.k2.re, S0.k2.im, 5)} />
+            <Stat label="*ω* [rad/s]" value={g6(S0.omega)} />
+            <Stat label="*λ*_{0}" value={<Rich text={eng(S0.lambda0, 'm')} />} />
             <Stat label="θc" value={Number.isNaN(S0.theta_c_deg) ? '—' : `${fixed(S0.theta_c_deg, 3)}°`} />
             <Stat
               label="θB"

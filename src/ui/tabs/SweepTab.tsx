@@ -36,7 +36,7 @@ export function SweepTab(): JSX.Element {
       mode === 'coef'
         ? [
             {
-              title: `${S.sweep.gamma}(θ)`,
+              title: `${S.sweep.gamma}(*θ*)`,
               ylabel: '|Γ|',
               series: [
                 { x: th, y: C.absGamma_TE, color: T.te, label: 'TE' },
@@ -54,7 +54,7 @@ export function SweepTab(): JSX.Element {
               vlines: [],
             },
             {
-              title: '|τ|(θ)',
+              title: '|*τ*|(*θ*)',
               ylabel: '|τ|',
               series: [
                 { x: th, y: absTauTE, color: T.te, label: 'TE' },
@@ -74,7 +74,7 @@ export function SweepTab(): JSX.Element {
           ]
         : [
             {
-              title: `${S.sweep.powerR}(θ)`,
+              title: `${S.sweep.powerR}(*θ*)`,
               ylabel: 'R',
               series: [
                 { x: th, y: C.TE.R, color: T.te, label: 'TE' },
@@ -83,7 +83,7 @@ export function SweepTab(): JSX.Element {
               vlines: [...vThetaC, ...vB(C.theta_B_TE_deg, T.thetaB, `${S.sweep.atBrewster} TE`)],
             },
             {
-              title: `${S.sweep.powerT}(θ)`,
+              title: `${S.sweep.powerT}(*θ*)`,
               ylabel: 'T',
               series: [
                 { x: th, y: C.TE.T, color: T.te, label: 'TE' },
@@ -139,6 +139,7 @@ export function SweepTab(): JSX.Element {
       <div class="row wrap gap-sm">
         <Select
           value={mode}
+          ariaLabel={S.sweep.plotMode}
           options={[
             { value: 'coef', label: S.sweep.coef },
             { value: 'power', label: S.sweep.power },

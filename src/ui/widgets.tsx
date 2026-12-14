@@ -10,7 +10,7 @@ import { revision } from '../state/store';
 export function Card(props: { title?: string; children: ComponentChildren; class?: string }): JSX.Element {
   return (
     <section class={`card ${props.class ?? ''}`}>
-      {props.title ? <h3 class="card-title">{props.title}</h3> : null}
+      {props.title ? <h2 class="card-title">{props.title}</h2> : null}
       <div class="card-body">{props.children}</div>
     </section>
   );
@@ -31,9 +31,15 @@ export function Select<T extends string>(props: {
   value: T;
   options: Array<{ value: T; label: string }>;
   onChange: (v: T) => void;
+  ariaLabel?: string;
 }): JSX.Element {
   return (
-    <select class="input" value={props.value} onChange={(e) => props.onChange((e.currentTarget as HTMLSelectElement).value as T)}>
+    <select
+      class="input"
+      value={props.value}
+      aria-label={props.ariaLabel}
+      onChange={(e) => props.onChange((e.currentTarget as HTMLSelectElement).value as T)}
+    >
       {props.options.map((o) => (
         <option key={o.value} value={o.value}>
           {o.label}
@@ -168,7 +174,7 @@ export function Slider(props: {
   );
 }
 
-export function Toggle(props: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }): JSX.Element {
+export function Toggle(props: { label: ComponentChildren; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }): JSX.Element {
   return (
     <label class={`toggle ${props.disabled ? 'is-disabled' : ''}`}>
       <input
@@ -183,18 +189,20 @@ export function Toggle(props: { label: string; checked: boolean; onChange: (v: b
 }
 
 export function Button(props: {
-  label: string;
+  label: ComponentChildren;
   onClick: () => void;
   kind?: 'primary' | 'ghost' | 'warn';
   title?: string;
   disabled?: boolean;
   active?: boolean;
+  ariaLabel?: string;
 }): JSX.Element {
   return (
     <button
       type="button"
       class={`btn ${props.kind ?? ''} ${props.active ? 'is-active' : ''}`}
       title={props.title}
+      aria-label={props.ariaLabel}
       disabled={props.disabled}
       onClick={props.onClick}
     >
@@ -203,7 +211,7 @@ export function Button(props: {
   );
 }
 
-export function Stat(props: { label: string; value: string; hint?: string }): JSX.Element {
+export function Stat(props: { label: ComponentChildren; value: ComponentChildren; hint?: string }): JSX.Element {
   return (
     <div class="stat">
       <span class="stat-label">{props.label}</span>

@@ -20,6 +20,7 @@ import {
 } from '../state/store';
 import { Slider } from './widgets';
 import { Rich } from './Rich';
+import { IconExitFullscreen, IconFullscreen, IconPause, IconPlay, IconReset } from './icons';
 
 const SPEEDS = [0.25, 0.5, 1, 2];
 
@@ -61,7 +62,7 @@ export function TransportBar(props: { stageRef: { current: HTMLElement | null } 
         title={`${playing.value ? S.transport.pause : S.transport.play} (Space)`}
         onClick={togglePlay}
       >
-        <span aria-hidden="true">{playing.value ? '❚❚' : '▶'}</span>
+        {playing.value ? <IconPause /> : <IconPlay />}
         <span class="tbtn-label">{playing.value ? S.transport.pause : S.transport.play}</span>
       </button>
 
@@ -72,7 +73,7 @@ export function TransportBar(props: { stageRef: { current: HTMLElement | null } 
         title={`${S.transport.resetPhase} (R)`}
         onClick={resetPhase}
       >
-        <span aria-hidden="true">⟲</span>
+        <IconReset />
         <span class="tbtn-label">
           <Rich text={S.common.phase} /> = 0
         </span>
@@ -118,7 +119,7 @@ export function TransportBar(props: { stageRef: { current: HTMLElement | null } 
           title={fullscreen ? S.transport.exitFullscreen : S.transport.fullscreen}
           onClick={toggleFullscreen}
         >
-          <span aria-hidden="true">{fullscreen ? '⤡' : '⛶'}</span>
+          {fullscreen ? <IconExitFullscreen /> : <IconFullscreen />}
         </button>
       ) : null}
 

@@ -17,7 +17,7 @@ export function Group(props: {
   if (!props.collapsible) {
     return (
       <section class="group">
-        <h3 class="group-title">{props.title}</h3>
+        <h2 class="group-title">{props.title}</h2>
         <div class="group-body">{props.children}</div>
       </section>
     );

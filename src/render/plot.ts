@@ -304,7 +304,7 @@ export function drawPlot(canvas: HTMLCanvasElement, o: PlotOpts): void {
     const bx = m.l + pw - Math.min(legendW, pw - 8) - 6;
     const by = m.t + 6;
     const bw = Math.min(legendW, pw - 12);
-    ctx.fillStyle = 'rgba(12,17,27,0.78)';
+    ctx.fillStyle = 'T.plate';
     ctx.beginPath();
     if (typeof ctx.roundRect === 'function') ctx.roundRect(bx, by, bw, legendH, 4);
     else ctx.rect(bx, by, bw, legendH);

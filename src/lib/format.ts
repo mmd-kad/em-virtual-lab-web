@@ -60,11 +60,11 @@ export function eng(v: number, unit: string, digits = 4): string {
   for (const [scale, suffix] of SUP) {
     if (a >= scale) {
       const m = v / scale;
-      return `${Number(m.toPrecision(digits))}${suffix ? ' ' + suffix : ' '}${unit}`.replace(/\s+/g, ' ').trim();
+      return `${Number(m.toPrecision(digits))}${THIN}${suffix}${unit}`.trim();
     }
   }
   const last = SUP[SUP.length - 1]!;
-  return `${Number((v / last[0]).toPrecision(digits))} ${last[1]}${unit}`;
+  return `${Number((v / last[0]).toPrecision(digits))}${THIN}${last[1]}${unit}`;
 }
 
 /** "undefined" instead of NaN for angles that do not exist (MATLAB numTxt). */
@@ -91,14 +91,32 @@ export function pct(v: number): string {
 /** True minus sign for display numbers (the report stays ASCII). */
 export const minus = (s: string): string => s.replace(/^-/, '\u2212').replace(/e-/, 'e\u2212');
 
-/** Max n significant digits, trailing zeros stripped, display minus sign. */
+/** Thin space between a number and its unit (§5.1: narrow space, unit upright). */
+export const THIN = '\u2009';
+
+/** Group thousands: 12345 -> 12\u2009,345 is wrong for physics, use a comma. */
+function group(intPart: string): string {
+  return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+/** Max n significant digits, trailing zeros stripped, display minus sign.
+ *  Very large/small magnitudes switch to markup scientific notation (x10^n),
+ *  which <Rich> and the canvas renderer both typeset as a real superscript. */
 export function sig(v: number, n = 4): string {
   if (Number.isNaN(v)) return 'undefined';
   if (!Number.isFinite(v)) return v > 0 ? '\u221e' : '\u2212\u221e';
   if (v === 0) return '0';
+  const a = Math.abs(v);
+  if (a >= 1e5 || a < 1e-3) {
+    const [m, e] = v.toExponential(n - 1).split('e');
+    const mant = String(Number(m));
+    const exp = Number(e);
+    return `${minus(mant)}\u00d710^{${exp}}`;
+  }
   const s = v.toPrecision(n);
-  const t = s.includes('e') ? s : s.includes('.') ? s.replace(/\.?0+$/, '') : s;
-  return minus(t);
+  const t2 = s.includes('.') ? s.replace(/\.?0+$/, '') : s;
+  const [ip, fp] = minus(t2).split('.');
+  return fp ? `${group(ip!)}\u2009.${fp}`.replace('\u2009.', '.') : group(ip!);
 }
 
 /** Readable frequency: 1.00 GHz instead of 1e9 Hz (Phase 0, item 6). */
@@ -112,9 +130,9 @@ export function freq(v: number): string {
   ];
   for (const [scale, unit] of units) {
     // Keep the significant digits: 1.00 GHz, 1.50 GHz, 10.0 GHz (plan Phase 0 §3.6).
-    if (Math.abs(v) >= scale) return `${(v / scale).toPrecision(3)} ${unit}`;
+    if (Math.abs(v) >= scale) return `${(v / scale).toPrecision(3)}${THIN}${unit}`;
   }
-  return `${v.toPrecision(3)} Hz`;
+  return `${v.toPrecision(3)}${THIN}Hz`;
 }
 
 /** Compact scientific label for canvas scales: 3.19e-3 (no clipping, item 3). */

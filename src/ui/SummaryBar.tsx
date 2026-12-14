@@ -18,13 +18,15 @@ function cxShort(re: number, im: number): string {
   return `${sig(re, 4)} ${im >= 0 ? '+' : '−'} ${imTxt}i`;
 }
 
-function Item(props: { label: string; value: string; hint?: string }): JSX.Element {
+function Item(props: { label: string; value: string; hint?: string; key2?: boolean }): JSX.Element {
   return (
-    <span class="summary-item" title={props.hint}>
-      <i>
+    <span class={`summary-item ${props.key2 ? 'is-key' : ''}`} title={props.hint}>
+      <span class="label">
         <Rich text={props.label} />
-      </i>
-      <b>{props.value}</b>
+      </span>
+      <b>
+        <Rich text={props.value} />
+      </b>
     </span>
   );
 }
@@ -50,10 +52,10 @@ export function SummaryBar(): JSX.Element {
       <Item label={S.status.freq} value={freq(S0.P.f_Hz)} />
       <Item label={S.status.lambda0} value={length(S0.lambda0)} />
       <Item label={S.status.thetaT} value={thetaT} hint="refraction angle" />
-      <Item label={S.status.gamma} value={cxShort(S0.Gamma.re, S0.Gamma.im)} />
-      <Item label={S.status.tau} value={cxShort(S0.tau.re, S0.tau.im)} />
-      <Item label="R" value={sig(S0.R, 4)} />
-      <Item label="T" value={sig(S0.T, 4)} />
+      <Item key2 label={S.status.gamma} value={cxShort(S0.Gamma.re, S0.Gamma.im)} />
+      <Item key2 label={S.status.tau} value={cxShort(S0.tau.re, S0.tau.im)} />
+      <Item key2 label="*R*" value={sig(S0.R, 4)} />
+      <Item key2 label="*T*" value={sig(S0.T, 4)} />
       <Item label={S.status.swr} value={swr} />
     </footer>
   );
@@ -62,10 +64,12 @@ export function SummaryBar(): JSX.Element {
 function Row(props: { label: string; value: string }): JSX.Element {
   return (
     <div class="live-row">
-      <span>
+      <span class="label">
         <Rich text={props.label} />
       </span>
-      <b>{props.value}</b>
+      <b>
+        <Rich text={props.value} />
+      </b>
     </div>
   );
 }
@@ -80,9 +84,9 @@ export function LivePanel(): JSX.Element {
 
   return (
     <aside class="live-panel mono" aria-label={S.live.title}>
-      <h3 class="live-title">
+      <h2 class="live-title">
         {S.live.title} <span class="live-preset">{presetName}</span>
-      </h3>
+      </h2>
       <Row label={S.live.medium1} value={`n = ${cxTxt(S0.n1.re, S0.n1.im, 4)}`} />
       <Row label={`η_{1} [Ω]`} value={cxTxt(S0.eta1.re, S0.eta1.im, 4)} />
       <Row label={`λ_{1}`} value={length(S0.lambda1)} />

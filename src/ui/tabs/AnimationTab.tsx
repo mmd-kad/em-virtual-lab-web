@@ -40,7 +40,8 @@ import { LivePanel } from '../SummaryBar';
 
 const PERIOD_S = 3;
 
-const compText = (field: 'E' | 'H', c: CompKey): string => (c === 'mag' ? `|${field}|` : `${field}_{${c}}`);
+const compText = (field: 'E' | 'H', c: CompKey): string =>
+  c === 'mag' ? `|*${field}*|` : `*${field}*_{${c}}`;
 
 export function AnimationTab(): JSX.Element {
   const cache = fieldCache.value;
@@ -158,9 +159,36 @@ export function AnimationTab(): JSX.Element {
       <div class="anim-controls">
         <Field label={S.animation.waves}>
           <div class="row wrap gap-sm">
-            <Toggle label={S.animation.incident} checked={P.view.show_incident} onChange={(v) => setView({ show_incident: v })} />
-            <Toggle label={S.animation.reflected} checked={P.view.show_reflected} onChange={(v) => setView({ show_reflected: v })} />
-            <Toggle label={S.animation.transmitted} checked={P.view.show_transmitted} onChange={(v) => setView({ show_transmitted: v })} />
+            <Toggle
+              label={
+                <>
+                  <span class="dot dot-incident" aria-hidden="true" />
+                  {S.animation.incident}
+                </>
+              }
+              checked={P.view.show_incident}
+              onChange={(v) => setView({ show_incident: v })}
+            />
+            <Toggle
+              label={
+                <>
+                  <span class="dot dot-reflected" aria-hidden="true" />
+                  {S.animation.reflected}
+                </>
+              }
+              checked={P.view.show_reflected}
+              onChange={(v) => setView({ show_reflected: v })}
+            />
+            <Toggle
+              label={
+                <>
+                  <span class="dot dot-transmitted" aria-hidden="true" />
+                  {S.animation.transmitted}
+                </>
+              }
+              checked={P.view.show_transmitted}
+              onChange={(v) => setView({ show_transmitted: v })}
+            />
             <Toggle
               label={S.animation.quiver}
               checked={P.view.quiver}
@@ -211,7 +239,8 @@ export function AnimationTab(): JSX.Element {
         </span>
         {cache ? (
           <span>
-            <Rich text={S.status.maxE} /> = {sig(cache.limE.mag, 4)} V/m · <Rich text={S.status.maxH} /> = {sig(cache.limH.mag, 4)} A/m
+            <Rich text={S.status.maxE} /> = <Rich text={`${sig(cache.limE.mag, 4)} V/m`} /> · <Rich text={S.status.maxH} /> ={' '}
+            <Rich text={`${sig(cache.limH.mag, 4)} A/m`} />
           </span>
         ) : null}
         {cache?.clamped ? <span class="warn-text">{S.animation.clamped}</span> : null}

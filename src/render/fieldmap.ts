@@ -240,7 +240,7 @@ export function drawMap(canvas: HTMLCanvasElement, src: MapSource, phase: number
   // ---- interface: stronger line plus a "z = 0" tag at the right end (item 4)
   const y0 = yOf(0);
   ctx.save();
-  ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+  ctx.strokeStyle = T.overlay;
   ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.moveTo(m.l, y0);
@@ -250,7 +250,7 @@ export function drawMap(canvas: HTMLCanvasElement, src: MapSource, phase: number
   ctx.font = FONT_SMALL;
   const zTag = 'z = 0';
   const zTagW = ctx.measureText(zTag).width + 8;
-  ctx.fillStyle = 'rgba(10,14,22,0.78)';
+  ctx.fillStyle = T.plate;
   rr(ctx, m.l + pw - zTagW - 4, y0 - 7, zTagW, 14, 3);
   ctx.fill();
   ctx.fillStyle = T.text;
@@ -270,7 +270,7 @@ export function drawMap(canvas: HTMLCanvasElement, src: MapSource, phase: number
     const boxH = 15;
     const bx = m.l + 5;
     const by = top ? m.t + 4 : m.t + ph - boxH - 4;
-    ctx.fillStyle = 'rgba(10,14,22,0.72)';
+    ctx.fillStyle = T.plate;
     rr(ctx, bx, by, boxW, boxH, 3);
     ctx.fill();
     ctx.fillStyle = T.text;
@@ -278,8 +278,8 @@ export function drawMap(canvas: HTMLCanvasElement, src: MapSource, phase: number
     ctx.textBaseline = 'middle';
     ctx.fillText(text, bx + 5, by + boxH / 2 + 0.5);
   };
-  pill('medium 1  (z < 0)', true);
-  pill('medium 2  (z > 0)', false);
+  pill('medium 1  (*z* < 0)', true);
+  pill('medium 2  (*z* > 0)', false);
 
   // ---- ticks in wavelengths (rich text: x / lambda_0)
   ctx.fillStyle = T.muted;
@@ -294,11 +294,11 @@ export function drawMap(canvas: HTMLCanvasElement, src: MapSource, phase: number
   ctx.save();
   ctx.translate(11, m.t + ph / 2);
   ctx.rotate(-Math.PI / 2);
-  drawRich(ctx, 'z / \u03bb_{0}', 0, 0, {
+  drawRich(ctx, '*z* / *\u03bb*_{0}', 0, 0, {
     size: 11, color: T.muted, align: 'center', baseline: 'middle',
   });
   ctx.restore();
-  drawRich(ctx, 'x / \u03bb_{0}', m.l + pw / 2, h - 3, {
+  drawRich(ctx, '*x* / *\u03bb*_{0}', m.l + pw / 2, h - 3, {
     size: 11, color: T.muted, align: 'center', baseline: 'alphabetic',
   });
 
@@ -326,7 +326,7 @@ export function drawMap(canvas: HTMLCanvasElement, src: MapSource, phase: number
   // ---- caption (rich: real subscripts)
   ctx.fillStyle = T.text;
   drawRich(ctx, opts.caption ?? `${src.label} [${src.unit}]`, m.l, 6, {
-    size: 12.5, color: T.text, weight: 600, baseline: 'top',
+    size: 13, color: T.text, weight: 600, baseline: 'top',
   });
 
   // ---- quiver (in-plane E, TM only)
@@ -343,8 +343,8 @@ export function drawMap(canvas: HTMLCanvasElement, src: MapSource, phase: number
       }
     }
     const cell = pw / Math.ceil(src.Nx / stride);
-    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
-    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.strokeStyle = T.overlaySoft;
+    ctx.fillStyle = T.overlaySoft;
     ctx.lineWidth = 1;
     for (let j = 0; j < src.Nz; j += stride) {
       const z = src.zMin + (j / (src.Nz - 1)) * zSpan;

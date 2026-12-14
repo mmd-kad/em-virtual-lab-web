@@ -28,6 +28,7 @@ import { StandingTab } from './tabs/StandingTab';
 import { SweepTab } from './tabs/SweepTab';
 import { Sidebar } from './Sidebar';
 import { SummaryBar } from './SummaryBar';
+import { ThemeToggle } from './ThemeToggle';
 
 const TABS: TabId[] = ['animation', 'media', 'standing', 'sweep', 'results'];
 
@@ -69,6 +70,7 @@ export function App(): JSX.Element {
             <h1 class="topbar-title">{S.appTitle}</h1>
             {narrow ? null : <p class="topbar-sub">{S.appSubtitle}</p>}
           </div>
+          <ThemeToggle />
         </header>
 
         <nav class="tabs" role="tablist" aria-label="Panels">

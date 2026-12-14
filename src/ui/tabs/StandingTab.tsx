@@ -78,11 +78,11 @@ export function StandingTab(): JSX.Element {
 
     if (eRef.current) {
       drawPlot(eRef.current, {
-        title: `Standing wave: dominant E (${S0.pol === 'TE' ? 'E_y' : 'E_x'}),  SWR = ${
+        title: `Standing wave: dominant *E* (${S0.pol === 'TE' ? '*E*_{y}' : '*E*_{x}'}),  SWR = ${
           Number.isFinite(W.swr) ? fixed(W.swr, 3) : Number.isNaN(W.swr) ? 'n/a (lossy)' : '∞'
         }`,
-        xlabel: 'z / λ₁',
-        ylabel: '|E|  [V/m]',
+        xlabel: '*z* / *λ*_{1}',
+        ylabel: '|*E*|  [V/m]',
         series: [
           { x: zn, y: W.Eenv, color: T.e, label: S.standing.envelope },
           { x: zn, y: instE, color: T.accent, label: S.standing.instantaneous, width: 1.2, dash: [5, 3] },
@@ -104,9 +104,9 @@ export function StandingTab(): JSX.Element {
     }
     if (hRef.current) {
       drawPlot(hRef.current, {
-        title: `Standing wave: dominant H (${S0.pol === 'TE' ? 'H_x' : 'H_y'}),  η₁|H| envelope`,
-        xlabel: 'z / λ₁',
-        ylabel: 'η₁|H|  [V/m equivalent]',
+        title: `Standing wave: dominant *H* (${S0.pol === 'TE' ? '*H*_{x}' : '*H*_{y}'}),  *η*_{1}|*H*| envelope`,
+        xlabel: '*z* / *λ*_{1}',
+        ylabel: '*η*_{1}|*H*|  [V/m equivalent]',
         series: [
           { x: zn, y: W.Henv, color: T.h, label: S.standing.envelope },
           { x: zn, y: instH, color: T.accent, label: S.standing.instantaneous, width: 1.2, dash: [5, 3] },

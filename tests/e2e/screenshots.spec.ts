@@ -1,5 +1,7 @@
 /**
- * Phase-gate screenshots: every tab at the four widths from plan §9.
+ * Phase-gate screenshots: every tab at the four widths from plan §9, in BOTH
+ * themes (the theme is stored under the one sanctioned localStorage key, so a
+ * pre-navigation init script is enough to pick it).
  * Output goes to test-results/shots/ (git-ignored).
  */
 import { test } from '@playwright/test';
@@ -12,27 +14,33 @@ const VIEWPORTS = [
 ];
 
 const TABS = ['animation', 'media', 'standing', 'sweep', 'results'];
+const THEMES = ['dark', 'light'] as const;
 
 for (const vp of VIEWPORTS) {
-  test.describe(`${vp.name}`, () => {
-    test.use({
-      viewport: { width: vp.width, height: vp.height },
-      deviceScaleFactor: vp.dpr,
-      isMobile: vp.mobile,
-      hasTouch: vp.mobile,
-    });
+  for (const theme of THEMES) {
+    test.describe(`${vp.name} · ${theme}`, () => {
+      test.use({
+        viewport: { width: vp.width, height: vp.height },
+        deviceScaleFactor: vp.dpr,
+        isMobile: vp.mobile,
+        hasTouch: vp.mobile,
+      });
 
-    test(`all tabs @ ${vp.name}`, async ({ page }) => {
-      await page.goto('/');
-      await page.locator('.tab').first().waitFor();
-      for (let i = 0; i < TABS.length; i++) {
-        await page.locator('.tab').nth(i).click();
-        await page.waitForTimeout(400);
-        await page.screenshot({
-          path: `test-results/shots/${vp.name}-${i + 1}-${TABS[i]}.png`,
-          fullPage: vp.mobile,
-        });
-      }
+      test(`all tabs @ ${vp.name} ${theme}`, async ({ page }) => {
+        await page.addInitScript((t) => window.localStorage.setItem('emlab.theme', t), theme);
+        await page.goto('/');
+        await page.locator('.tab').first().waitFor();
+        // the picker must be applied before the first paint
+        await page.waitForFunction((t) => document.documentElement.dataset.theme === t, theme);
+        for (let i = 0; i < TABS.length; i++) {
+          await page.locator('.tab').nth(i).click();
+          await page.waitForTimeout(400);
+          await page.screenshot({
+            path: `test-results/shots/${vp.name}-${theme}-${i + 1}-${TABS[i]}.png`,
+            fullPage: vp.mobile,
+          });
+        }
+      });
     });
-  });
+  }
 }

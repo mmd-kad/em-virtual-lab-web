@@ -3,7 +3,7 @@
  * the formula panel (a port of updateTheory, rendered with KaTeX instead of
  * MATLAB's restricted LaTeX interpreter).
  */
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
@@ -17,6 +17,33 @@ export function ResultsTab(): JSX.Element {
   const S0 = single.value;
   const W = standing.value;
   const [copied, setCopied] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+
+  /**
+   * A scroll container that cannot be reached with the keyboard is an axe
+   * "serious" finding; a container that is always in the Tab order wastes stops
+   * (the Phase 0 requirement). So the tabindex follows the actual overflow:
+   * 0 while the content is wider than the box, -1 when it fits.
+   */
+  useEffect(() => {
+    const sync = (): void => {
+      const nodes = root.current?.querySelectorAll<HTMLElement>('.eq-body, .report') ?? [];
+      nodes.forEach((el) => {
+        const overflows = el.scrollWidth > el.clientWidth + 1;
+        el.tabIndex = overflows ? 0 : -1;
+        el.classList.toggle('is-scrollable', overflows);
+      });
+    };
+    sync();
+    const ro = new ResizeObserver(sync);
+    if (root.current) ro.observe(root.current);
+    window.addEventListener('resize', sync);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', sync);
+    };
+  });
+
   const lines = useMemo(() => (S0 ? buildReport(S0, W) : []), [S0, W]);
 
   const html = useMemo(
@@ -47,7 +74,7 @@ export function ResultsTab(): JSX.Element {
   };
 
   return (
-    <div class="tab-body results-tab">
+    <div class="tab-body results-tab" ref={root}>
       <Card
         title={S.results.reportTitle}
         class="report-card"
@@ -55,7 +82,7 @@ export function ResultsTab(): JSX.Element {
         <div class="report-actions">
           <Button label={copied ? S.results.copied : S.results.copy} kind="ghost" onClick={() => void copy()} />
         </div>
-        <pre class="report mono" tabindex={-1}>
+        <pre class="report mono">
           {lines.join('\n')}
         </pre>
       </Card>
@@ -65,7 +92,7 @@ export function ResultsTab(): JSX.Element {
           {html.map((eq, i) => (
             <div class="eq" key={i}>
               <span class="eq-note">{eq.note}</span>
-              <div class="eq-body" tabindex={-1} dangerouslySetInnerHTML={{ __html: eq.html }} />
+              <div class="eq-body" dangerouslySetInnerHTML={{ __html: eq.html }} />
             </div>
           ))}
         </div>

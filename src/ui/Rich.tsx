@@ -23,7 +23,9 @@ export function Rich(props: { text: string; class?: string }): JSX.Element {
         ) : p.sup ? (
           <sup key={i}>{p.text}</sup>
         ) : p.italic ? (
-          <i key={i}>{p.text}</i>
+          <em class="var" key={i}>
+            {p.text}
+          </em>
         ) : (
           <span key={i}>{p.text}</span>
         ),

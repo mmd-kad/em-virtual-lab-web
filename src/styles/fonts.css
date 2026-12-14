@@ -1,0 +1,44 @@
+/* STIX Two Text, self-hosted (phase 2, plan §5.1).
+   Source: Google Fonts' variable STIX Two Text (SIL OFL 1.1 — see public/fonts/OFL.txt).
+   Subset with fontTools to the characters this app actually shows:
+   Latin + Latin-1 + Greek + general punctuation + math operators, keeping the
+   `wght` 400-700 axis, so ONE roman and ONE italic file cover the required
+   weights. Total 79 KB. Vite hashes and precaches these files.
+   Glyphs outside the subset (arrows, infinity, sqrt, subscript digits) fall back
+   to the next family in the stack, which is a system serif with that coverage. */
+
+@font-face {
+  font-family: 'STIX Two Text';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../fonts/stix/stix-two-text-latin-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+2000-206F, U+2070-209F, U+2100-214F, U+2190-21FF, U+2200-22FF;
+}
+
+@font-face {
+  font-family: 'STIX Two Text';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../fonts/stix/stix-two-text-greek-normal.woff2') format('woff2');
+  unicode-range: U+0370-03FF;
+}
+
+@font-face {
+  font-family: 'STIX Two Text';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../fonts/stix/stix-two-text-latin-italic.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+2000-206F, U+2070-209F, U+2100-214F, U+2190-21FF, U+2200-22FF;
+}
+
+@font-face {
+  font-family: 'STIX Two Text';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../fonts/stix/stix-two-text-greek-italic.woff2') format('woff2');
+  unicode-range: U+0370-03FF;
+}

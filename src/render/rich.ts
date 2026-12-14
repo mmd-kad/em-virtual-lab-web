@@ -3,11 +3,13 @@
  *
  * Markup (the same one the i18n strings use, see src/ui/Rich.tsx):
  *   `E_{y}`, `λ_{0}`, `|H|^{2}` — braces optional for a single character: `E_y`.
+ *   `*E*_{y}` renders an italic variable (physics notation: variables italic,
+ *   units and multi-letter abbreviations upright).
  * Sub/superscripts are drawn at 70 % size with a shifted baseline, so the text
  * reads like a typeset symbol rather than a label with an underscore in it.
  * Meta on canvas is real meta: every canvas label in the app goes through here.
  */
-import { FONT_FAMILY } from './theme';
+import { FONT_SERIF_STACK } from './theme';
 
 export interface RichPart {
   text: string;
@@ -16,7 +18,7 @@ export interface RichPart {
   italic?: boolean;
 }
 
-const MARK = /([_^])(?:\{([^}]*)\}|(.))/;
+const MARK = /([_^])(?:\{([^}]*)\}|(.))|\*([^*]+)\*/;
 
 /** Parse the markup into parts. Text without markup yields one plain part. */
 export function parseRich(s: string): RichPart[] {
@@ -30,9 +32,14 @@ export function parseRich(s: string): RichPart[] {
     }
     const at = m.index;
     if (at > 0) out.push({ text: rest.slice(0, at) });
-    const kind = m[1];
-    const body = m[2] ?? m[3] ?? '';
-    out.push(kind === '_' ? { text: body, sub: true } : { text: body, sup: true });
+    if (m[4] !== undefined) {
+      // *italic* — variables are italic serif in the plan's notation (§5.1)
+      out.push({ text: m[4], italic: true });
+    } else {
+      const kind = m[1];
+      const body = m[2] ?? m[3] ?? '';
+      out.push(kind === '_' ? { text: body, sub: true } : { text: body, sup: true });
+    }
     rest = rest.slice(at + m[0].length);
   }
   return out;
@@ -54,7 +61,7 @@ const SUB_DROP = 0.24;
 function fontFor(o: RichOpts, part?: RichPart): string {
   const italic = part?.italic ?? o.italic;
   const size = o.size * (part?.sub || part?.sup ? SUB_SCALE : 1);
-  return `${italic ? 'italic ' : ''}${o.weight ?? 400} ${size}px ${o.family ?? FONT_FAMILY}`;
+  return `${italic ? 'italic ' : ''}${o.weight ?? 400} ${size}px ${o.family ?? FONT_SERIF_STACK}`;
 }
 
 /** Total width of the laid-out parts, in CSS pixels. */

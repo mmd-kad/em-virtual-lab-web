@@ -80,6 +80,13 @@ Status snapshot after the UI port (see git log for the exact state).
   (19 tests, Edge channel — no browser download) green, 20 screenshots in
   `test-results/shots/` at 390/834/1440/1920.
 
+- **Phase 2 — typography and visual system: done.** Self-hosted STIX Two Text
+  (79 KB, variable, Latin+Greek+math, OFL), three font roles, real italic variables
+  and sub/superscripts in the DOM and on the canvas, thin-space units, ×10ⁿ numbers;
+  dark/light/system theme (stored, pre-paint) with a theme-aware canvas palette;
+  semantic colours and wave dots; overlay validation banner; inline SVG icons; axe
+  gate green (no serious violations) in both themes at phone and desktop.
+
 ## Gotchas learned
 - **`/user/tokens/verify` rejects this account-scoped token** ("Invalid API Token",
   code 1000) even though it deploys fine. Do not use it as a validity check; test
