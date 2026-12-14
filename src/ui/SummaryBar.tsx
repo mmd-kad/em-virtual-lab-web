@@ -37,7 +37,7 @@ export function SummaryBar(): JSX.Element {
 
   if (!S0) {
     return (
-      <footer class="summary mono">
+      <footer class="summary mono" data-testid="result-strip">
         <span class="summary-item">{S.status.invalid}</span>
       </footer>
     );
@@ -47,7 +47,7 @@ export function SummaryBar(): JSX.Element {
   const swr = W ? (Number.isFinite(W.swr) ? sig(W.swr, 4) : Number.isNaN(W.swr) ? 'n/a (lossy)' : '∞') : '—';
 
   return (
-    <footer class="summary mono">
+    <footer class="summary mono" data-testid="result-strip">
       <Item label={S.status.regime} value={S.regimes[S0.regime]} />
       <Item label={S.status.freq} value={freq(S0.P.f_Hz)} />
       <Item label={S.status.lambda0} value={length(S0.lambda0)} />

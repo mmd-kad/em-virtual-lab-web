@@ -77,21 +77,39 @@ export function richWidth(ctx: CanvasRenderingContext2D, parts: RichPart[], o: R
 }
 
 /** Draw the parts at (x, y) honouring alignment and baseline. */
+/** Canvas text is drawn on its alphabetic baseline, so a requested box edge is
+ *  converted into a baseline offset. Without this the callers that say
+ *  `baseline: 'top'` (every map caption and plot title) draw their ascenders
+ *  above y and lose the top of the text. */
+function baselineOffset(baseline: RichOpts['baseline'], size: number): number {
+  switch (baseline) {
+    case 'top':
+      return size * 0.82;
+    case 'middle':
+      return size * 0.31;
+    case 'bottom':
+      return -size * 0.06;
+    default:
+      return 0;
+  }
+}
+
 export function drawRichText(ctx: CanvasRenderingContext2D, parts: RichPart[], x: number, y: number, o: RichOpts): void {
   const total = richWidth(ctx, parts, o);
   const align = o.align ?? 'left';
   let cx = align === 'center' ? x - total / 2 : align === 'right' ? x - total : x;
   const prevAlign = ctx.textAlign;
   const prevBaseline = ctx.textBaseline;
+  const base = y + baselineOffset(o.baseline, o.size);
   ctx.textAlign = 'left';
   ctx.fillStyle = o.color;
   for (const p of parts) {
     ctx.font = fontFor(o, p);
     const size = o.size * (p.sub || p.sup ? SUB_SCALE : 1);
     ctx.textBaseline = 'alphabetic';
-    if (p.sup) ctx.fillText(p.text, cx, y - o.size * SUB_DROP);
-    else if (p.sub) ctx.fillText(p.text, cx, y + size * SUB_DROP + o.size * 0.06);
-    else ctx.fillText(p.text, cx, y);
+    if (p.sup) ctx.fillText(p.text, cx, base - o.size * SUB_DROP);
+    else if (p.sub) ctx.fillText(p.text, cx, base + size * SUB_DROP + o.size * 0.06);
+    else ctx.fillText(p.text, cx, base);
     cx += ctx.measureText(p.text).width;
   }
   ctx.textAlign = prevAlign;

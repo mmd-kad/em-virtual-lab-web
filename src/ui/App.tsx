@@ -9,13 +9,14 @@
  * Keyboard (when focus is not in a form control): Space play/pause, ← → step the
  * phase, R reset it (§4.2).
  */
-import { useEffect } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { S } from '../i18n/en';
 import { useMedia } from '../lib/useMedia';
 import {
   lastError,
   nudgePhase,
+  requestRedraw,
   resetPhase,
   tab,
   togglePlay,
@@ -36,6 +37,27 @@ export function App(): JSX.Element {
   const active = tab.value;
   const err = lastError.value;
   const narrow = useMedia('(max-width: 719px)');
+  const shell = useRef<HTMLDivElement>(null);
+
+  /**
+   * One observer for the shell: a canvas whose container changes size without a
+   * window resize (drawer, sheet, sidebar collapse) would otherwise keep a stale
+   * backing store (L-07). Redraw is coalesced through the existing tick.
+   */
+  useEffect(() => {
+    const el = shell.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let raf = 0;
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => requestRedraw());
+    });
+    ro.observe(el);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -62,9 +84,9 @@ export function App(): JSX.Element {
   }, []);
 
   return (
-    <div class="app">
+    <div class="app" ref={shell} data-testid="shell">
       <main class="main">
-        <header class="topbar">
+        <header class="topbar" data-testid="app-bar">
           <span class="brand-mark">EM</span>
           <div class="topbar-text">
             <h1 class="topbar-title">{S.appTitle}</h1>
@@ -80,6 +102,7 @@ export function App(): JSX.Element {
               type="button"
               role="tab"
               id={`tab-${id}`}
+              data-testid={`tab-${id}`}
               aria-selected={active === id}
               aria-controls="tabpanel"
               class={`tab ${active === id ? 'is-active' : ''}`}

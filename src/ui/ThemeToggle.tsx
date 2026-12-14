@@ -16,7 +16,7 @@ const OPTIONS: Array<{ id: ThemeChoice; label: string; icon: () => JSX.Element }
 export function ThemeToggle(): JSX.Element {
   const choice = themeChoice.value;
   return (
-    <div class="theme-toggle" role="group" aria-label={S.theme.label}>
+    <div class="theme-toggle" role="group" aria-label={S.theme.label} data-testid="theme-toggle">
       {OPTIONS.map((o) => {
         const Icon = o.icon;
         return (

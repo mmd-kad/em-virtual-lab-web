@@ -40,7 +40,7 @@ export function Sidebar(): JSX.Element {
   const criticalOk = !!S0 && Number.isFinite(S0.theta_c_deg) && S0.mode !== 'pec';
 
   return (
-    <aside class="sidebar">
+    <aside class="sidebar" data-testid="controls">
       <div class="brand">
         <span class="brand-mark">EM</span>
         <div>

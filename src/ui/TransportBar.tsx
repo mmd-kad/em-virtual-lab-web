@@ -54,11 +54,12 @@ export function TransportBar(props: { stageRef: { current: HTMLElement | null } 
   };
 
   return (
-    <div class="transport" role="toolbar" aria-label="Animation transport">
+    <div class="transport" role="toolbar" aria-label="Animation transport" data-testid="transport">
       <button
         type="button"
         class={`tbtn primary ${playing.value ? 'is-active' : ''}`}
         aria-label={playing.value ? S.transport.pause : S.transport.play}
+        data-testid="play-toggle"
         title={`${playing.value ? S.transport.pause : S.transport.play} (Space)`}
         onClick={togglePlay}
       >

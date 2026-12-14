@@ -222,11 +222,11 @@ export function AnimationTab(): JSX.Element {
 
       <div class="anim-body">
         <div class="anim-stage" ref={stage}>
-          <div class="map-cell map-e">
+          <div class="map-cell map-e" data-testid="field-map-e">
             <canvas ref={eCanvas} class="fieldmap" />
           </div>
           <TransportBar stageRef={stage} />
-          <div class="map-cell map-h">
+          <div class="map-cell map-h" data-testid="field-map-h">
             <canvas ref={hCanvas} class="fieldmap" />
           </div>
         </div>
