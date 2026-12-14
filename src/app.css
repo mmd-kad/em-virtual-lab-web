@@ -25,6 +25,7 @@
   --radius: 10px;
   --radius-sm: 8px;
   --touch: 44px;
+  --nav-h: 60px;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
   color-scheme: dark;
 }
@@ -1311,5 +1312,372 @@ sub {
   .chip,
   .tab {
     transition: none;
+  }
+}
+
+
+/* ==========================================================================
+   B1a shell — CSS-first.
+   #app is the container ("shell"), so every rule below is decided by the width
+   the app actually has, and all of it is in the first paint: nothing waits for a
+   measurement, which is what made the page look half loaded (U3).
+   Compact is the default; wider shells add columns and move the panel.
+   ========================================================================== */
+
+#app {
+  container-type: inline-size;
+  container-name: shell;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  min-height: 100dvh;
+  padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+}
+
+.shell > * {
+  min-width: 0;
+}
+
+.appbar {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
+.summary {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.workarea {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  display: grid;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* --- compact defaults: tabs hidden, nav visible, panel is the bottom sheet */
+.tabs {
+  display: none;
+}
+
+.tab .label-short {
+  display: none;
+}
+
+.bottomnav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  min-height: var(--nav-h);
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--panel) 96%, transparent);
+  backdrop-filter: blur(6px);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.navitem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: var(--touch);
+  padding: 6px 2px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.navitem.is-active {
+  color: var(--accent);
+}
+
+.navitem .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.appbar .drawer-toggle {
+  display: none;
+}
+
+.field-pol,
+.field-theta-slider {
+  display: none; /* the peek row carries them on a phone */
+}
+
+.shell .transport.is-panel {
+  display: flex;
+}
+
+.shell .anim-stage .transport {
+  display: none;
+}
+
+.shell .map-cell {
+  aspect-ratio: auto;
+  height: max(40dvh, 240px);
+}
+
+.workarea {
+  padding-bottom: 104px; /* clears the sheet peek (peek only, never the snap state) */
+}
+
+.controls-panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  max-height: 88dvh;
+  border-top: 1px solid var(--border);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--panel);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.32);
+  min-width: 0;
+}
+
+.sheet-chrome {
+  display: block;
+}
+
+.sheet-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: var(--touch);
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+
+.grabber {
+  width: 44px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+}
+
+.peek-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 8px;
+}
+
+.peek-theta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.segmented {
+  display: inline-flex;
+  flex: 0 0 auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.segmented button {
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: 0 10px;
+  border: none;
+  background: var(--panel-alt);
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.segmented button.is-active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.peek-play {
+  flex: 0 0 auto;
+}
+
+.controls-body {
+  padding: 10px 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.controls-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.summary.is-open .summary-item {
+  display: inline-flex;
+}
+
+.strip-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  margin-left: auto;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel-alt);
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* The snap states only exist while the panel IS the bottom sheet. Scoped to the
+   compact range: at ≥600px the same panel is a column/drawer and its body must
+   always be visible (it was hidden by the peek rule before this fix). */
+@container shell (max-width: 599px) {
+  .controls-panel[data-snap='peek'] .controls-body {
+    display: none;
+  }
+
+  .controls-panel[data-snap='half'] .controls-body {
+    height: 42dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .controls-panel[data-snap='full'] .controls-body {
+    height: 78dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* --- ≥600px: tabs back, nav gone, panel becomes the inline-end drawer */
+@container shell (min-width: 600px) {
+  .shell {
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .tabs {
+    display: flex;
+    grid-row: 3;
+  }
+
+  .tab .label-long {
+    display: inline;
+  }
+
+  .bottomnav,
+  .sheet-chrome {
+    display: none;
+  }
+
+  .appbar .drawer-toggle {
+    display: inline-flex;
+  }
+
+  .field-pol,
+  .field-theta-slider {
+    display: flex;
+  }
+
+  .workarea {
+    grid-row: 4;
+    padding-bottom: 0;
+  }
+
+  .controls-panel {
+    position: static;
+    grid-column: 2;
+    grid-row: 4;
+    width: min(340px, 86vw);
+    max-height: none;
+    border-radius: 0;
+    border-top: none;
+    border-left: 1px solid var(--border);
+    box-shadow: none;
+    overflow-y: auto;
+  }
+
+  .controls-panel[data-open='false'] {
+    display: none;
+  }
+
+  /* the docked bar is the transport again; the panel copy is hidden */
+  .shell .transport.is-panel {
+    display: none;
+  }
+
+  .shell .anim-stage .transport {
+    display: flex;
+  }
+
+  .shell .map-cell {
+    aspect-ratio: 4 / 3;
+    height: auto;
+  }
+
+  .controls-body {
+    padding: 12px;
+  }
+
+  .strip-more {
+    display: none;
+  }
+}
+
+/* Medium widths (600-1023px): the long tab labels do not fit five-across, so CSS
+   switches to the short labels (both are in the DOM from the first paint). */
+@container shell (min-width: 600px) and (max-width: 1023px) {
+  .tab .label-long {
+    display: none;
+  }
+
+  .tab .label-short {
+    display: inline;
+  }
+}
+
+/* --- ≥1024px: static control column on the left */
+@container shell (min-width: 1024px) {
+  .shell {
+    grid-template-columns: minmax(20rem, 24rem) minmax(0, 1fr);
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .controls-panel {
+    grid-column: 1;
+    grid-row: 4;
+    width: auto;
+    border-left: none;
+    border-right: 1px solid var(--border);
+  }
+
+  .workarea {
+    grid-column: 2;
+  }
+
+  .appbar .drawer-toggle {
+    display: none;
   }
 }

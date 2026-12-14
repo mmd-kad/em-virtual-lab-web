@@ -1,63 +1,51 @@
 /**
- * Application shell (Phase 1 §4.1).
+ * Application shell (B1a) — CSS-first.
  *
- * DOM order: header, tabs, content, summary, controls. On a phone the controls
- * (sidebar) are moved *after* the simulation with grid `order`, so the header,
- * the tabs, the E map and the transport bar are visible without scrolling; on
- * desktop the sidebar is the left column again.
+ * The whole structure is in the DOM from the first paint and the *container*
+ * decides where each piece goes (container queries on #app); JS only adds
+ * behaviour: the sheet snap state, `inert` on a collapsed body, the medium
+ * drawer's open flag, keyboard shortcuts. Nothing about the layout waits for a
+ * measurement, which is what made the first paint look "half loaded" (U3).
  *
- * Keyboard (when focus is not in a form control): Space play/pause, ← → step the
- * phase, R reset it (§4.2).
+ * #app  -> container "shell"
+ *  .shell (grid)  app bar | result strip | tabs | work area | controls | nav
+ *    compact  : tabs hidden, controls are a bottom sheet, bottom nav visible
+ *    medium   : tabs + inline-end drawer (toggle), no nav
+ *    expanded+: static control column on the left
  */
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { S } from '../i18n/en';
 import { useMedia } from '../lib/useMedia';
-import {
-  lastError,
-  nudgePhase,
-  requestRedraw,
-  resetPhase,
-  tab,
-  togglePlay,
-  type TabId,
-} from '../state/store';
+import { lastError, nudgePhase, resetPhase, tab, togglePlay, type TabId } from '../state/store';
 import { AnimationTab } from './tabs/AnimationTab';
 import { MediaTab } from './tabs/MediaTab';
 import { ResultsTab } from './tabs/ResultsTab';
 import { StandingTab } from './tabs/StandingTab';
 import { SweepTab } from './tabs/SweepTab';
-import { Sidebar } from './Sidebar';
-import { SummaryBar } from './SummaryBar';
+import { Controls } from './Controls';
+import { ResultStrip } from './SummaryBar';
 import { ThemeToggle } from './ThemeToggle';
+import { BottomNav } from './BottomNav';
+import { SheetChrome, SNAP_ORDER, type Snap } from './SheetChrome';
+import { IconSystem } from './icons';
 
 const TABS: TabId[] = ['animation', 'media', 'standing', 'sweep', 'results'];
 
 export function App(): JSX.Element {
   const active = tab.value;
   const err = lastError.value;
-  const narrow = useMedia('(max-width: 719px)');
-  const shell = useRef<HTMLDivElement>(null);
-
-  /**
-   * One observer for the shell: a canvas whose container changes size without a
-   * window resize (drawer, sheet, sidebar collapse) would otherwise keep a stale
-   * backing store (L-07). Redraw is coalesced through the existing tick.
-   */
-  useEffect(() => {
-    const el = shell.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    let raf = 0;
-    const ro = new ResizeObserver(() => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => requestRedraw());
-    });
-    ro.observe(el);
-    return () => {
-      cancelAnimationFrame(raf);
-      ro.disconnect();
-    };
-  }, []);
+  /** True while the controls panel is acting as the bottom sheet (behaviour only). */
+  const asSheet = useMedia('(max-width: 599px)');
+  const [drawerOpen, setDrawerOpen] = useState(true);
+  /** Sheet snap: behaviour only — the panel is already positioned, so the map is
+   *  never resized while the sheet moves. */
+  const [snap, setSnap] = useState<Snap>('peek');
+  const cycleSnap = (): void => setSnap(SNAP_ORDER[(SNAP_ORDER.indexOf(snap) + 1) % SNAP_ORDER.length]!);
+  const dragSnap = (dy: number): void => {
+    if (dy > 40) setSnap(snap === 'full' ? 'half' : 'peek');
+    else if (dy < -40) setSnap(snap === 'peek' ? 'half' : 'full');
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -84,43 +72,55 @@ export function App(): JSX.Element {
   }, []);
 
   return (
-    <div class="app" ref={shell} data-testid="shell">
-      <main class="main">
-        <header class="topbar" data-testid="app-bar">
-          <span class="brand-mark">EM</span>
-          <div class="topbar-text">
-            <h1 class="topbar-title">{S.appTitle}</h1>
-            {narrow ? null : <p class="topbar-sub">{S.appSubtitle}</p>}
-          </div>
-          <ThemeToggle />
-        </header>
+    <div class="shell" data-testid="shell">
+      <header class="appbar" data-testid="app-bar">
+        <span class="brand-mark" aria-hidden="true">
+          EM
+        </span>
+        <h1 class="appbar-title">{S.appTitle}</h1>
+        <button
+          type="button"
+          class={`iconbtn drawer-toggle ${drawerOpen ? 'is-active' : ''}`}
+          aria-label={drawerOpen ? S.shell.closeControls : S.shell.openControls}
+          aria-expanded={drawerOpen}
+          onClick={() => setDrawerOpen(!drawerOpen)}
+          data-testid="drawer-toggle"
+        >
+          <IconSystem />
+        </button>
+        <ThemeToggle />
+      </header>
 
-        <nav class="tabs" role="tablist" aria-label="Panels">
-          {TABS.map((id) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              id={`tab-${id}`}
-              data-testid={`tab-${id}`}
-              aria-selected={active === id}
-              aria-controls="tabpanel"
-              class={`tab ${active === id ? 'is-active' : ''}`}
-              onClick={() => {
-                tab.value = id;
-              }}
-            >
-              {narrow ? S.tabsShort[id] : S.tabs[id]}
-            </button>
-          ))}
-        </nav>
+      <ResultStrip />
 
-        {err ? (
-          <div class="banner" role="alert">
-            <b>{S.common.error}.</b> <span class="mono">{err}</span>
-          </div>
-        ) : null}
+      <nav class="tabs" role="tablist" aria-label={S.shell.nav}>
+        {TABS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            id={`tab-${id}`}
+            data-testid={`tab-${id}`}
+            aria-selected={active === id}
+            aria-controls="tabpanel"
+            class={`tab ${active === id ? 'is-active' : ''}`}
+            onClick={() => {
+              tab.value = id;
+            }}
+          >
+            <span class="label-long">{S.tabs[id]}</span>
+            <span class="label-short">{S.tabsShort[id]}</span>
+          </button>
+        ))}
+      </nav>
 
+      {err ? (
+        <div class="banner" role="alert">
+          <b>{S.common.error}.</b> <span class="mono">{err}</span>
+        </div>
+      ) : null}
+
+      <main class="workarea">
         <div class="content" id="tabpanel" role="tabpanel" aria-labelledby={`tab-${active}`}>
           {active === 'animation' ? <AnimationTab /> : null}
           {active === 'media' ? <MediaTab /> : null}
@@ -128,11 +128,22 @@ export function App(): JSX.Element {
           {active === 'sweep' ? <SweepTab /> : null}
           {active === 'results' ? <ResultsTab /> : null}
         </div>
-
-        <SummaryBar />
       </main>
 
-      <Sidebar />
+      <aside
+        class="controls-panel"
+        data-open={String(drawerOpen)}
+        data-snap={snap}
+        data-testid="controls-panel"
+        aria-label={S.shell.controls}
+      >
+        <SheetChrome snap={snap} onCycle={cycleSnap} onDrag={dragSnap} />
+        <div class="controls-body" data-testid="controls" inert={asSheet && snap === 'peek' ? true : undefined}>
+          <Controls />
+        </div>
+      </aside>
+
+      <BottomNav />
     </div>
   );
 }

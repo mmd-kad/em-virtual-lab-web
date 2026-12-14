@@ -194,6 +194,32 @@ export const S = {
     maxH: 'max |*H*|',
   },
 
+  /** Result strip (B1a) */
+  strip: {
+    more: 'more',
+    less: 'less',
+  },
+
+  /** Adaptive shell (B1a) */
+  shell: {
+    controls: 'Controls',
+    openControls: 'Show controls',
+    closeControls: 'Hide controls',
+    snapPeek: 'Expand controls',
+    snapHalf: 'Expand controls further',
+    snapFull: 'Collapse controls',
+    nav: 'Panels',
+  },
+
+  /** One-word regimes for the phone strip (the long form overflows 320px). */
+  regimesShort: {
+    normal: 'normal',
+    oblique: 'oblique',
+    TIR: 'TIR',
+    lossy: 'lossy',
+    PEC: 'PEC',
+  } as Record<string, string>,
+
   regimes: {
     normal: 'normal incidence',
     oblique: 'oblique',

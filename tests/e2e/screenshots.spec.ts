@@ -29,11 +29,11 @@ for (const vp of VIEWPORTS) {
       test(`all tabs @ ${vp.name} ${theme}`, async ({ page }) => {
         await page.addInitScript((t) => window.localStorage.setItem('emlab.theme', t), theme);
         await page.goto('/');
-        await page.locator('.tab').first().waitFor();
+        await page.locator('.tab:visible, .navitem:visible').first().waitFor();
         // the picker must be applied before the first paint
         await page.waitForFunction((t) => document.documentElement.dataset.theme === t, theme);
         for (let i = 0; i < TABS.length; i++) {
-          await page.locator('.tab').nth(i).click();
+          await page.locator('.tab:visible, .navitem:visible').nth(i).click();
           await page.waitForTimeout(400);
           await page.screenshot({
             path: `test-results/shots/${vp.name}-${theme}-${i + 1}-${TABS[i]}.png`,

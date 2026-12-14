@@ -51,9 +51,9 @@ test.describe('B-1 no horizontal overflow', () => {
     test(`no horizontal scroll at ${w}px`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: 844 });
       await page.goto('/');
-      await page.locator('.tab').first().waitFor();
+      await page.locator('.tab:visible, .navitem:visible').first().waitFor();
       for (let i = 0; i < TABS; i++) {
-        await page.locator('.tab').nth(i).click();
+        await page.locator('.tab:visible, .navitem:visible').nth(i).click();
         await page.waitForTimeout(150);
         const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         expect(over, `tab ${i} at ${w}px`).toBeLessThanOrEqual(1);
@@ -67,12 +67,12 @@ test.describe('B-2 chart titles are not clipped', () => {
     test(`standing and sweep titles fully visible at ${w}px`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: 900 });
       await page.goto('/');
-      await page.locator('.tab').first().waitFor();
+      await page.locator('.tab:visible, .navitem:visible').first().waitFor();
       for (const [tabIndex, label] of [
         [2, 'standing'],
         [3, 'sweep'],
       ] as const) {
-        await page.locator('.tab').nth(tabIndex).click();
+        await page.locator('.tab:visible, .navitem:visible').nth(tabIndex).click();
         await page.waitForTimeout(350);
         const top = await canvasInk(page, '.content canvas', 'topRows');
         const band = await canvasInk(page, '.content canvas', 'band');
@@ -90,9 +90,9 @@ test.describe('B-3 / B-4 compact layout', () => {
   test('extrema table fits its card and charts stack at 390px', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
-    await page.locator('.tab').first().waitFor();
+    await page.locator('.tab:visible, .navitem:visible').first().waitFor();
 
-    await page.locator('.tab').nth(2).click();
+    await page.locator('.tab:visible, .navitem:visible').nth(2).click();
     await page.waitForTimeout(350);
     const table = await page.evaluate(() => {
       const t = document.querySelector('.table');
@@ -113,7 +113,7 @@ test.describe('B-3 / B-4 compact layout', () => {
   test('charts sit two-up from the tablet width', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 900 });
     await page.goto('/');
-    await page.locator('.tab').nth(2).click();
+    await page.locator('.tab:visible, .navitem:visible').nth(2).click();
     await page.waitForTimeout(350);
     const tops = await page.evaluate(() =>
       Array.from(document.querySelectorAll('.plot')).map((p) => Math.round(p.getBoundingClientRect().top)),
@@ -126,7 +126,7 @@ test.describe('B-7 colour bars are never clipped', () => {
   test('no ink in the last four canvas columns (E and H maps)', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
-    await page.locator('.tab').first().waitFor();
+    await page.locator('.tab:visible, .navitem:visible').first().waitFor();
     await page.waitForTimeout(400);
     const right = await canvasInk(page, 'canvas.fieldmap', 'rightColumns');
     expect(right.length).toBe(2);
@@ -187,8 +187,8 @@ test.describe('B-16 two-up follows the content width, not the viewport', () => {
     test(`standing charts at ${vw}px viewport`, async ({ page }) => {
       await page.setViewportSize({ width: vw, height: 900 });
       await page.goto('/');
-      await page.locator('.tab').first().waitFor();
-      await page.locator('.tab').nth(2).click();
+      await page.locator('.tab:visible, .navitem:visible').first().waitFor();
+      await page.locator('.tab:visible, .navitem:visible').nth(2).click();
       await page.waitForTimeout(350);
       const m = await page.evaluate(() => {
         const content = document.querySelector('.content')!;

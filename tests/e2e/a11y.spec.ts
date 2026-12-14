@@ -23,11 +23,11 @@ for (const c of CASES) {
       test(`no serious accessibility violations (${c.label}, ${theme})`, async ({ page }) => {
         await page.addInitScript((t) => window.localStorage.setItem('emlab.theme', t), theme);
         await page.goto('/');
-        await page.locator('.tab').first().waitFor();
+        await page.locator('.tab:visible, .navitem:visible').first().waitFor();
         await page.addScriptTag({ path: AXE_PATH });
 
         for (let i = 0; i < 5; i++) {
-          await page.locator('.tab').nth(i).click();
+          await page.locator('.tab:visible, .navitem:visible').nth(i).click();
           await page.waitForTimeout(250);
           const results = await page.evaluate(async () => {
             // @ts-expect-error axe is injected at runtime

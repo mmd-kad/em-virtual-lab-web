@@ -4,13 +4,14 @@
  * transmitted evanescent/decaying envelope on the z > 0 side, and the numeric
  * table of extrema. Port of the MATLAB tab of the same name.
  */
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { drawPlot } from '../../render/plot';
 import { T } from '../../render/theme';
 import { cxTxt, eng, fixed, g6, phaseTxt } from '../../lib/format';
 import { S } from '../../i18n/en';
 import { anim, params, redrawTick, single, standing } from '../../state/store';
+import { useResizeRedraw } from '../../lib/useResizeRedraw';
 import { Card } from '../widgets';
 import { Rich } from '../Rich';
 
@@ -42,6 +43,9 @@ export function StandingTab(): JSX.Element {
   const eRef = useRef<HTMLCanvasElement>(null);
   const hRef = useRef<HTMLCanvasElement>(null);
   const tick = redrawTick.value;
+  const [sizeTick, setSizeTick] = useState(0);
+  useResizeRedraw(eRef, () => setSizeTick((v) => v + 1));
+  useResizeRedraw(hRef, () => setSizeTick((v) => v + 1));
 
   useEffect(() => {
     if (!W || !S0) return;
@@ -127,7 +131,7 @@ export function StandingTab(): JSX.Element {
       });
     }
     // tick is a dependency on purpose: a phase change repaints while paused
-  }, [W, S0, tick]);
+  }, [W, S0, tick, sizeTick]);
 
   if (!W || !S0) {
     return (

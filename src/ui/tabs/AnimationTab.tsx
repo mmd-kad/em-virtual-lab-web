@@ -33,6 +33,7 @@ import {
   speed,
   type CompKey,
 } from '../../state/store';
+import { useResizeRedraw } from '../../lib/useResizeRedraw';
 import { Field, NumField, Select, Toggle } from '../widgets';
 import { Rich } from '../Rich';
 import { TransportBar } from '../TransportBar';
@@ -150,6 +151,11 @@ export function AnimationTab(): JSX.Element {
     void redrawTick.value;
     drawFlag.current = true;
   }, [redrawTick.value]);
+
+  // Every canvas box is observed on its own: a sheet snap, a drawer toggle or a
+  // rotation can resize a map without the window or the shell changing (B1a).
+  useResizeRedraw(eCanvas, requestRedraw);
+  useResizeRedraw(hCanvas, requestRedraw);
 
   const compOptions = (o: CompKey[], field: 'E' | 'H'): Array<{ value: string; label: string }> =>
     o.map((c) => ({ value: c, label: compText(field, c) }));

@@ -16,9 +16,9 @@ export function Card(props: { title?: string; children: ComponentChildren; class
   );
 }
 
-export function Field(props: { label: ComponentChildren; children: ComponentChildren; hint?: string }): JSX.Element {
+export function Field(props: { label: ComponentChildren; children: ComponentChildren; hint?: string; class?: string }): JSX.Element {
   return (
-    <label class="field">
+    <label class={`field ${props.class ?? ''}`}>
       <span class="field-label">{props.label}</span>
       {props.children}
       {props.hint ? <span class="field-hint">{props.hint}</span> : null}

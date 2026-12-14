@@ -1,15 +1,13 @@
 /**
- * The control column. Desktop: three titled cards — Source, Incidence, Presets
- * (Phase 1 §4.1). Phone: the same groups as accordions with only "Incidence"
- * open, so the canvases and the transport bar stay above the fold.
- *
- * The playback controls moved to the transport bar attached to the canvases
- * (§4.2); the preset <select> became chips (§4.4).
+ * The control surface (B1a): ONE component in ONE place in the DOM. CSS decides
+ * whether it appears as the bottom sheet (compact), the inline-end drawer (medium)
+ * or the static column (expanded/large); the duplicates that the sheet's peek row
+ * provides (incidence slider, TE/TM switch) are hidden by CSS below 600px rather
+ * than by a JS branch, so the first paint is already correct.
  */
 import { useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { S } from '../i18n/en';
-import { useMedia } from '../lib/useMedia';
 import {
   gotoBrewster,
   gotoCritical,
@@ -29,27 +27,18 @@ import { Group } from './Group';
 import { PresetChips } from './PresetChips';
 import { Rich } from './Rich';
 
-export function Sidebar(): JSX.Element {
+export function Controls(): JSX.Element {
   const P = params.value;
   const S0 = solution.value.S;
   const [unit, setUnit] = useState<'GHz' | 'MHz'>('GHz');
   const scale = unit === 'GHz' ? 1e9 : 1e6;
-  const narrow = useMedia('(max-width: 719px)');
 
   const brewsterOk = !!S0 && Number.isFinite(S0.theta_B_deg);
   const criticalOk = !!S0 && Number.isFinite(S0.theta_c_deg) && S0.mode !== 'pec';
 
   return (
-    <aside class="sidebar" data-testid="controls">
-      <div class="brand">
-        <span class="brand-mark">EM</span>
-        <div>
-          <div class="brand-title">{S.appTitle}</div>
-          <div class="brand-sub">{S.appSubtitle}</div>
-        </div>
-      </div>
-
-      <Group title={S.groups.source} collapsible={narrow} defaultOpen>
+    <div class="controls-inner">
+      <Group title={S.groups.source} collapsible={false}>
         <Field label={S.controls.mode}>
           <Select
             value={P.mode}
@@ -61,7 +50,7 @@ export function Sidebar(): JSX.Element {
           />
         </Field>
 
-        <Field label={S.controls.pol}>
+        <Field label={S.controls.pol} class="field-pol">
           <Select
             value={P.pol}
             options={[
@@ -72,7 +61,7 @@ export function Sidebar(): JSX.Element {
           />
         </Field>
 
-        <Field label={S.controls.freq}>
+        <Field label={<Rich text={S.controls.freq} />}>
           <div class="row">
             <NumField value={P.f_Hz / scale} onCommit={(v) => setFrequency(v * scale)} width="100%" />
             <Select
@@ -88,7 +77,7 @@ export function Sidebar(): JSX.Element {
         </Field>
 
         <Button
-          label={S.groups.openMedia}
+          label={<Rich text={S.groups.openMedia} />}
           kind="ghost"
           onClick={() => {
             tab.value = 'media';
@@ -97,7 +86,7 @@ export function Sidebar(): JSX.Element {
         />
       </Group>
 
-      <Group title={S.groups.incidence} collapsible={narrow} defaultOpen>
+      <Group title={S.groups.incidence} collapsible={false}>
         <Field label={<Rich text={S.controls.theta} />}>
           <NumField
             value={theta.value}
@@ -107,16 +96,18 @@ export function Sidebar(): JSX.Element {
             suffix="°"
           />
         </Field>
-        <Slider
-          label={<Rich text={S.controls.thetaShort} />}
-          ariaLabel="Incidence angle in degrees"
-          min={0}
-          max={89.9}
-          step={0.1}
-          value={theta.value}
-          onInput={(v) => setTheta(v)}
-          format={(v) => `${v.toFixed(1)}°`}
-        />
+        <div class="field-theta-slider">
+          <Slider
+            label={<Rich text={S.controls.thetaShort} />}
+            ariaLabel="Incidence angle in degrees"
+            min={0}
+            max={89.9}
+            step={0.1}
+            value={theta.value}
+            onInput={(v) => setTheta(v)}
+            format={(v) => `${v.toFixed(1)}°`}
+          />
+        </div>
         <div class="btn-row">
           <Button label={S.common.normalIncidence} onClick={gotoNormal} kind="ghost" />
           <Button
@@ -143,12 +134,12 @@ export function Sidebar(): JSX.Element {
         ) : null}
       </Group>
 
-      <Group title={S.groups.presets} collapsible={narrow} defaultOpen={false}>
+      <Group title={S.groups.presets} collapsible={false}>
         <PresetChips />
         <div class="btn-row">
           <Button label={S.common.reset} onClick={resetAll} kind="ghost" />
         </div>
       </Group>
-    </aside>
+    </div>
   );
 }

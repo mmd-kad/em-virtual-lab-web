@@ -4,7 +4,7 @@
  * power pair when the selector is switched. Port of the MATLAB tab of the same
  * name (em_angle_sweep).
  */
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { cabs } from '../../core/complex';
 import { drawPlot } from '../../render/plot';
@@ -12,6 +12,7 @@ import { T } from '../../render/theme';
 import { fixed } from '../../lib/format';
 import { S } from '../../i18n/en';
 import { plotMode, sweep } from '../../state/store';
+import { useResizeRedraw } from '../../lib/useResizeRedraw';
 import { Card, Select } from '../widgets';
 import { Rich } from '../Rich';
 
@@ -22,6 +23,12 @@ export function SweepTab(): JSX.Element {
   const r1 = useRef<HTMLCanvasElement>(null);
   const r2 = useRef<HTMLCanvasElement>(null);
   const r3 = useRef<HTMLCanvasElement>(null);
+  const [sizeTick, setSizeTick] = useState(0);
+  const bump = (): void => setSizeTick((v) => v + 1);
+  useResizeRedraw(r0, bump);
+  useResizeRedraw(r1, bump);
+  useResizeRedraw(r2, bump);
+  useResizeRedraw(r3, bump);
 
   useEffect(() => {
     if (!C) return;
@@ -118,7 +125,7 @@ export function SweepTab(): JSX.Element {
       });
     }
     // C is a fresh object per invalidation, so identity comparison is enough.
-  }, [C, mode]);
+  }, [C, mode, sizeTick]);
 
   if (!C) {
     return (
