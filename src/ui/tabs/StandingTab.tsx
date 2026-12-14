@@ -6,11 +6,12 @@
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
-import { drawPlot } from '../../render/plot';
+import { downloadPng, drawPlot, type PlotArea } from '../../render/plot';
 import { T } from '../../render/theme';
 import { cxTxt, eng, fixed, g6, phaseTxt } from '../../lib/format';
 import { S } from '../../i18n/en';
-import { anim, params, redrawTick, single, standing } from '../../state/store';
+import { anim, emitPhase, params, phaseDegrees, playing, redrawTick, single, speed, standing } from '../../state/store';
+import { useMedia } from '../../lib/useMedia';
 import { useResizeRedraw } from '../../lib/useResizeRedraw';
 import { Card } from '../widgets';
 import { Rich } from '../Rich';
@@ -44,6 +45,48 @@ export function StandingTab(): JSX.Element {
   const hRef = useRef<HTMLCanvasElement>(null);
   const tick = redrawTick.value;
   const [sizeTick, setSizeTick] = useState(0);
+  const [hover, setHover] = useState<{ x: number } | null>(null);
+  const [phaseTick, setPhaseTick] = useState(0);
+  const isPlaying = playing.value;
+  const compact = useMedia('(max-width: 599px)');
+  const areaE = useRef<PlotArea | null>(null);
+  const areaH = useRef<PlotArea | null>(null);
+  const instRef = useRef<{ zn: number[]; instE: number[]; instH: number[] }>({ zn: [], instE: [], instH: [] });
+
+  // While playing, advance the shared clock here too (the Animation tab is
+  // unmounted): the instantaneous curve follows φ at ~10 Hz (M-05/B3).
+  useEffect(() => {
+    if (!isPlaying) return;
+    let raf = 0;
+    let last = performance.now();
+    let acc = 0;
+    const step = (now: number): void => {
+      raf = requestAnimationFrame(step);
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      acc += dt;
+      if (acc >= 0.1) {
+        anim.phase = (anim.phase + (speed.value * 2 * Math.PI * acc) / 3) % (2 * Math.PI);
+        acc = 0;
+        emitPhase(phaseDegrees());
+        setPhaseTick((v) => v + 1);
+      }
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [isPlaying]);
+
+  const thetaAt = (e: PointerEvent, area: PlotArea | null): number | null => {
+    if (!area) return null;
+    const rect = (e.currentTarget as HTMLCanvasElement).getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const v = area.x0 + ((px - area.l) / area.pw) * (area.x1 - area.x0);
+    return Math.min(area.x1, Math.max(area.x0, v));
+  };
+  const onHover = (area: PlotArea | null) => (e: PointerEvent): void => {
+    const v = thetaAt(e, area);
+    setHover(v === null ? null : { x: v });
+  };
   useResizeRedraw(eRef, () => setSizeTick((v) => v + 1));
   useResizeRedraw(hRef, () => setSizeTick((v) => v + 1));
 
@@ -77,11 +120,23 @@ export function StandingTab(): JSX.Element {
       instH[i] = cH * (vr * Math.cos(phi) - vi * Math.sin(phi));
     }
 
+    instRef.current = { zn, instE, instH };
+    const partialWave = Number.isFinite(S0.absGamma) && S0.absGamma < 1 - 1e-9;
+    const nodeLabel = partialWave ? 'min' : S.standing.nodeShort;
+    const antiLabel = partialWave ? 'max' : S.standing.antinodeShort;
     const vlinesE = W.nodes.E.map((z) => ({ x: z / lambda1, color: T.node, dash: [3, 3] }));
     const vlinesH = W.nodes.H.map((z) => ({ x: z / lambda1, color: T.node, dash: [3, 3] }));
+    const markersE = [
+      ...W.nodes.E.map((z) => ({ x: z / lambda1, y: envelopeAt(W.z, W.Eenv, z), color: T.node, shape: 'triangle' as const, size: 4, label: nodeLabel })),
+      ...W.antinodes.E.map((z) => ({ x: z / lambda1, y: envelopeAt(W.z, W.Eenv, z), color: T.antinode, shape: 'circle' as const, size: 4, label: antiLabel })),
+    ];
+    const markersH = [
+      ...W.nodes.H.map((z) => ({ x: z / lambda1, y: envelopeAt(W.z, W.Henv, z), color: T.node, shape: 'triangle' as const, size: 4, label: nodeLabel })),
+      ...W.antinodes.H.map((z) => ({ x: z / lambda1, y: envelopeAt(W.z, W.Henv, z), color: T.antinode, shape: 'circle' as const, size: 4, label: antiLabel })),
+    ];
 
     if (eRef.current) {
-      drawPlot(eRef.current, {
+      areaE.current = drawPlot(eRef.current, {
         title: `Standing wave: dominant *E* (${S0.pol === 'TE' ? '*E*_{y}' : '*E*_{x}'}),  SWR = ${
           Number.isFinite(W.swr) ? fixed(W.swr, 3) : Number.isNaN(W.swr) ? 'n/a (lossy)' : '∞'
         }`,
@@ -104,10 +159,12 @@ export function StandingTab(): JSX.Element {
             : []),
         ],
         vlines: vlinesE,
+        markers: markersE,
+        crosshairX: hover?.x,
       });
     }
     if (hRef.current) {
-      drawPlot(hRef.current, {
+      areaH.current = drawPlot(hRef.current, {
         title: `Standing wave: dominant *H* (${S0.pol === 'TE' ? '*H*_{x}' : '*H*_{y}'}),  *η*_{1}|*H*| envelope`,
         xlabel: '*z* / *λ*_{1}',
         ylabel: '*η*_{1}|*H*|  [V/m equivalent]',
@@ -128,10 +185,12 @@ export function StandingTab(): JSX.Element {
             : []),
         ],
         vlines: vlinesH,
+        markers: markersH,
+        crosshairX: hover?.x,
       });
     }
     // tick is a dependency on purpose: a phase change repaints while paused
-  }, [W, S0, tick, sizeTick]);
+  }, [W, S0, tick, sizeTick, phaseTick, hover?.x]);
 
   if (!W || !S0) {
     return (
@@ -155,15 +214,69 @@ export function StandingTab(): JSX.Element {
     rows.push({ type: partial ? S.standing.minH : S.standing.nodeH, z, zn: z / lambda1, field: partial ? g6(envelopeAt(W.z, W.Henv, z)) : '0 (ideal)' });
   }
 
+  const swrTxt = Number.isFinite(W.swr) ? fixed(W.swr, 3) : Number.isNaN(W.swr) ? 'n/a' : '∞';
+  const hoverVals = hover
+    ? {
+        zn: hover.x,
+        eEnv: envelopeAt(W.z, W.Eenv, hover.x * lambda1),
+        eInst: envelopeAt(W.z, instRef.current.instE, hover.x * lambda1),
+        hEnv: envelopeAt(W.z, W.Henv, hover.x * lambda1),
+      }
+    : null;
+
+  const chartTip = (which: 'e' | 'h'): JSX.Element | null => {
+    if (!hoverVals) return null;
+    const line =
+      which === 'e'
+        ? `${S.standing.envelope} ${g6(hoverVals.eEnv)} · ${S.standing.instantaneous} ${g6(hoverVals.eInst)}`
+        : `${S.standing.envelope} ${g6(hoverVals.hEnv)}`;
+    return (
+      <div class="chart-tip mono" role="status">
+        z/λ₁ = {fixed(hoverVals.zn, 3)} · {line}
+      </div>
+    );
+  };
+
   return (
     <div class="tab-body standing-tab">
+      <div class="chart-tools">
+        <button type="button" class="btn ghost" data-testid="download-standing-e" onClick={() => eRef.current && downloadPng(eRef.current, 'standing-e.png')}>
+          {S.standing.downloadPng} E
+        </button>
+        <button type="button" class="btn ghost" data-testid="download-standing-h" onClick={() => hRef.current && downloadPng(hRef.current, 'standing-h.png')}>
+          {S.standing.downloadPng} H
+        </button>
+      </div>
       <div class="grid-2">
-        <canvas ref={eRef} class="plot" />
-        <canvas ref={hRef} class="plot" />
+        <div class="chart-wrap">
+          <canvas
+            ref={eRef}
+            class="plot"
+            role="img"
+            aria-label={`E standing-wave envelope, SWR ${swrTxt}, ${S0.pol}`}
+            onPointerMove={onHover(areaE.current)}
+            onPointerLeave={() => setHover(null)}
+          />
+          {chartTip('e')}
+        </div>
+        <div class="chart-wrap">
+          <canvas
+            ref={hRef}
+            class="plot"
+            role="img"
+            aria-label={`H standing-wave envelope, SWR ${swrTxt}, ${S0.pol}`}
+            onPointerMove={onHover(areaH.current)}
+            onPointerLeave={() => setHover(null)}
+          />
+          {chartTip('h')}
+        </div>
       </div>
 
       <div class="grid-2">
-        <Card title={`Extrema  (${P.view.win_z.toFixed(2)} λ₀ window)`}>
+        <Card title={`${S.standing.extrema}  (${P.view.win_z.toFixed(2)} λ₀ window)`}>
+          <details open={!compact} data-testid="extrema-details">
+            <summary>{S.standing.extrema}</summary>
+            <div class="table-scroll">
           <table class="table">
             <thead>
               <tr>
@@ -192,7 +305,9 @@ export function StandingTab(): JSX.Element {
               )}
             </tbody>
           </table>
-          {partial ? <p class="hint">{S.standing.partial}</p> : null}
+            </div>
+            {partial ? <p class="hint">{S.standing.partial}</p> : null}
+          </details>
         </Card>
 
         <Card title={S.standing.notes}>

@@ -18,7 +18,7 @@ async function canvasInk(
     ({ sel, f }) => {
       const out: number[] = [];
       for (const c of Array.from(document.querySelectorAll<HTMLCanvasElement>(sel))) {
-        if (c.style.visibility === 'hidden' || !c.width) continue;
+        if (c.style.visibility === 'hidden' || !c.width || !c.clientWidth || !c.clientHeight) continue;
         const ctx = c.getContext('2d');
         if (!ctx) continue;
         const W = c.width;
@@ -128,7 +128,7 @@ test.describe('B-7 colour bars are never clipped', () => {
     await page.goto('/');
     await page.locator('.tab:visible, .navitem:visible').first().waitFor();
     await page.waitForTimeout(400);
-    const right = await canvasInk(page, 'canvas.fieldmap', 'rightColumns');
+    const right = await canvasInk(page, 'canvas.fieldmap-chrome', 'rightColumns');
     expect(right.length).toBe(2);
     for (const n of right) expect(n).toBe(0);
   });

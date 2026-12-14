@@ -28,7 +28,7 @@ test('landscape phone: rail, map height and 300px drawer', async ({ page }) => {
   expect(tabs.w).toBeLessThanOrEqual(64);
   expect(tabs.h).toBeGreaterThan(300); // the rail spans the full height
 
-  const map = await page.locator('.map-e canvas').boundingBox();
+  const map = await page.locator('.map-e canvas.fieldmap-anim').boundingBox();
   expect(map!.height, 'landscape map height').toBeGreaterThanOrEqual(250);
 
   // drawer starts closed in the rail (map priority), toggle opens 300px
@@ -103,7 +103,7 @@ for (const [w, h, minMap] of [
       const r = (s: string) => document.querySelector(s)?.getBoundingClientRect();
       const content = document.querySelector('.content') as HTMLElement | null;
       return {
-        mapH: r('.map-e canvas')?.height ?? -1,
+        mapH: r('.map-e canvas.fieldmap-anim')?.height ?? -1,
         transportBottom: r('.anim-stage .transport')?.bottom ?? -1,
         appbarH: r('.appbar')?.height ?? -1,
         contentScroll: content ? content.scrollHeight - content.clientHeight : -1,

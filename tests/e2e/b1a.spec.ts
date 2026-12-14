@@ -14,7 +14,7 @@ const waitShell = async (page: Page): Promise<void> => {
 };
 
 const firstScreen = async (page: Page, w: number, h: number): Promise<void> => {
-  const canvas = await page.locator('.map-e canvas').boundingBox();
+  const canvas = await page.locator('.map-e canvas.fieldmap-anim').boundingBox();
   expect(canvas, 'map canvas').not.toBeNull();
   expect(canvas!.height, `map height at ${w}x${h}`).toBeGreaterThanOrEqual(0.4 * h - 2);
   for (const sel of ['.appbar', '.summary', '.map-e', '.peek-row', '.bottomnav']) {
@@ -51,7 +51,7 @@ test('sheet snaps without resizing the map', async ({ page }) => {
   await waitShell(page);
   await page.waitForTimeout(400);
   const box = async (): Promise<{ w: number; h: number }> => {
-    const b = await page.locator('.map-e canvas').boundingBox();
+    const b = await page.locator('.map-e canvas.fieldmap-anim').boundingBox();
     return { w: Math.round(b!.width), h: Math.round(b!.height) };
   };
   const peek = await box();
@@ -93,7 +93,7 @@ test('rotation keeps the layout valid', async ({ page }) => {
   await page.waitForTimeout(400);
   const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(over, 'overflow after rotating to landscape').toBeLessThanOrEqual(1);
-  const canvas = await page.locator('.map-e canvas').boundingBox();
+  const canvas = await page.locator('.map-e canvas.fieldmap-anim').boundingBox();
   expect(canvas!.height, 'landscape map height').toBeGreaterThanOrEqual(250);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(400);
@@ -122,6 +122,6 @@ test('wide shells: the panel is a column and the nav is gone', async ({ page }) 
   await expect(page.locator('.bottomnav')).toBeHidden();
   const w = await page.locator('.controls-panel').evaluate((el) => el.getBoundingClientRect().width);
   expect(w).toBeGreaterThanOrEqual(300);
-  const box = await page.locator('.map-e canvas').boundingBox();
+  const box = await page.locator('.map-e canvas.fieldmap-anim').boundingBox();
   expect(box!.height).toBeGreaterThan(200);
 });

@@ -85,6 +85,7 @@ export const S = {
 
   /** Accessible names that carry units (A-01). */
   a11y: {
+    mapLabel: '{field} map, {pol}, θi = {theta}°, {regime}, |Γ| = {gamma}',
     incidenceDegrees: 'Incidence angle in degrees',
   },
 
@@ -112,6 +113,18 @@ export const S = {
     step2: 'Move the incidence angle θᵢ and watch Γ and θt react.',
     step3: 'Press Play to animate the waves in time.',
     dismiss: 'Got it',
+  },
+
+  /** Map probe card (C-08, B3). */
+  probe: {
+    title: 'Probe',
+    x: 'x / λ₀',
+    z: 'z / λ₀',
+    e: 'E',
+    h: 'H',
+    phase: 'local phase',
+    medium: 'Medium',
+    close: 'Close probe',
   },
 
   /** Live side panel (≥1280px) */
@@ -179,6 +192,10 @@ export const S = {
   },
 
   standing: {
+    extrema: 'Extrema',
+    nodeShort: 'node',
+    antinodeShort: 'antinode',
+    downloadPng: 'Download PNG',
     envelope: 'envelope',
     instantaneous: 'instantaneous',
     interface: 'interface (z = 0)',
@@ -202,8 +219,17 @@ export const S = {
   },
 
   sweep: {
+    compare: 'Compare TE/TM',
+    chartAbsGamma: '|Γ|',
+    chartPhaseGamma: 'arg Γ',
+    chartAbsTau: '|τ|',
+    chartPhaseTau: 'arg τ',
+    chartR: 'R',
+    chartT: 'T',
+    downloadPng: 'Download PNG',
+    valuesAtTheta: 'Values at θi',
     plotMode: 'Curves',
-    coef: '|*Γ*| and |*τ*|',
+    coef: '|Γ| and |τ|',
     power: '*R* and *T* (power)',
     gamma: '|*Γ*|',
     phaseGamma: 'phase(*Γ*) [deg]',
@@ -217,6 +243,17 @@ export const S = {
   },
 
   results: {
+    media: 'Media',
+    geometry: 'Geometry',
+    coefficients: 'Coefficients',
+    power: 'Power',
+    special: 'Special angles',
+    standingGroup: 'Standing wave',
+    pecSurface: 'PEC surface',
+    csv: 'CSV',
+    equation: 'Equation',
+    quantity: 'Quantity',
+    value: 'Value',
     copy: 'Copy the report',
     copied: 'Copied',
     reportTitle: 'Numeric report',

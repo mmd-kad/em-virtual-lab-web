@@ -10,11 +10,19 @@
  * 3 s, redraws at most 30 fps, writes the phi read-out straight into the DOM and
  * pushes the phase to the transport slider, so playing does not re-render Preact.
  */
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import type { FieldCache } from '../../core/fields';
-import { drawMap, mapSource, type MapSource, type Quiver } from '../../render/fieldmap';
-import { sig } from '../../lib/format';
+import {
+  drawMapChrome,
+  drawMapPixels,
+  mapGeom,
+  mapSource,
+  type GeomOpts,
+  type MapSource,
+  type Quiver,
+} from '../../render/fieldmap';
+import { fixed, sig } from '../../lib/format';
 import { S } from '../../i18n/en';
 import {
   activeEComp,
@@ -34,6 +42,7 @@ import {
   type CompKey,
 } from '../../state/store';
 import { useResizeRedraw } from '../../lib/useResizeRedraw';
+import { useMedia } from '../../lib/useMedia';
 import { Field, NumField, Select, Toggle } from '../widgets';
 import { Group } from '../Group';
 import { Rich } from '../Rich';
@@ -52,12 +61,21 @@ export function AnimationTab(): JSX.Element {
   const hC = activeHComp.value;
 
   const stage = useRef<HTMLDivElement>(null);
-  const eCanvas = useRef<HTMLCanvasElement>(null);
-  const hCanvas = useRef<HTMLCanvasElement>(null);
+  const eChrome = useRef<HTMLCanvasElement>(null);
+  const eAnim = useRef<HTMLCanvasElement>(null);
+  const hChrome = useRef<HTMLCanvasElement>(null);
+  const hAnim = useRef<HTMLCanvasElement>(null);
   const phiLbl = useRef<HTMLSpanElement>(null);
-  const srcRef = useRef<{ e: MapSource | null; h: MapSource | null; q: Quiver | undefined; capE: string; capH: string }>(
-    { e: null, h: null, q: undefined, capE: '', capH: '' },
-  );
+  const srcRef = useRef<{
+    e: MapSource | null;
+    h: MapSource | null;
+    q: Quiver | undefined;
+    capE: string;
+    capH: string;
+    geom: GeomOpts | undefined;
+    ec: CompKey;
+    hc: CompKey;
+  }>({ e: null, h: null, q: undefined, capE: '', capH: '', geom: undefined, ec: 'y', hc: 'x' });
   const drawFlag = useRef(true);
 
   const waveSuffix = ((): string => {
@@ -74,7 +92,7 @@ export function AnimationTab(): JSX.Element {
 
   const buildSources = (ph: FieldCache | null, ec: CompKey, hc: CompKey): void => {
     if (!ph) {
-      srcRef.current = { e: null, h: null, q: undefined, capE: '', capH: '' };
+      srcRef.current = { e: null, h: null, q: undefined, capE: '', capH: '', geom: undefined, ec, hc };
       return;
     }
     const e = mapSource(ph, ec, 'E');
@@ -89,6 +107,15 @@ export function AnimationTab(): JSX.Element {
       q,
       capE: `${compText('E', ec)} [V/m] — ${waveSuffix}`,
       capH: `${compText('H', hc)} [A/m] — ${waveSuffix}`,
+      geom: {
+        pol: ph.S.pol,
+        thetaIDeg: ph.S.theta_i_deg,
+        thetaTDeg: ph.S.theta_t_deg,
+        tir: ph.S.is_TIR,
+        deltaM: ph.S.delta,
+      },
+      ec,
+      hc,
     };
     drawFlag.current = true;
   };
@@ -98,6 +125,193 @@ export function AnimationTab(): JSX.Element {
     drawFlag.current = true;
     // waveSuffix is recomputed from params on each render.
   }, [cache, eC, hC, P.view.quiver, P.view.show_incident, P.view.show_reflected, P.view.show_transmitted]);
+
+  // ---- probe (C-08): tap/drag reads the phasor cache at the nearest grid point
+  type ProbeCell = 'e' | 'h';
+  interface ProbeState {
+    cell: ProbeCell;
+    ix: number;
+    iz: number;
+  }
+  const [probe, setProbeState] = useState<ProbeState | null>(null);
+  const probeRef = useRef<ProbeState | null>(null);
+  const pointersRef = useRef(new Map<number, { x: number; y: number }>());
+  const pinchRef = useRef<number | null>(null);
+  const setProbe = (pr: ProbeState | null): void => {
+    probeRef.current = pr;
+    setProbeState(pr);
+  };
+  const canvasFor = (cell: ProbeCell): HTMLCanvasElement | null => (cell === 'e' ? eAnim.current : hAnim.current);
+  const srcFor = (cell: ProbeCell): MapSource | null => (cell === 'e' ? srcRef.current.e : srcRef.current.h);
+
+  const probePx = (cell: ProbeCell): { px: number; py: number } | null => {
+    const pr = probeRef.current;
+    if (!pr || pr.cell !== cell) return null;
+    const cv = canvasFor(cell);
+    const src = srcFor(cell);
+    if (!cv || !src) return null;
+    const ctx = cv.getContext('2d');
+    if (!ctx) return null;
+    const g = mapGeom(cv.clientWidth, cv.clientHeight, src, ctx, compactShellRef.current);
+    return { px: g.l + (pr.ix / (src.Nx - 1)) * g.pw, py: g.t + (pr.iz / (src.Nz - 1)) * g.ph };
+  };
+
+  const applyZoom = (factor: number): void => {
+    const wz = Math.min(20, Math.max(0.5, params.value.view.win_z * factor));
+    setView({ win_z: wz, win_x: Math.max(0.75 * wz, 0.5) });
+  };
+
+  const updateProbe = (cell: ProbeCell, ox: number, oy: number): void => {
+    const cv = canvasFor(cell);
+    const src = srcFor(cell);
+    if (!cv || !src) return;
+    const ctx = cv.getContext('2d');
+    if (!ctx) return;
+    const g = mapGeom(cv.clientWidth, cv.clientHeight, src, ctx);
+    const ix = Math.min(src.Nx - 1, Math.max(0, Math.round(((ox - g.l) / g.pw) * (src.Nx - 1))));
+    const iz = Math.min(src.Nz - 1, Math.max(0, Math.round(((oy - g.t) / g.ph) * (src.Nz - 1))));
+    setProbe({ cell, ix, iz });
+  };
+
+  const onProbeDown = (cell: ProbeCell) => (e: PointerEvent): void => {
+    (e.currentTarget as HTMLCanvasElement).setPointerCapture(e.pointerId);
+    pointersRef.current.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+    pinchRef.current = null;
+    updateProbe(cell, e.offsetX, e.offsetY);
+  };
+  const onProbeMove = (cell: ProbeCell) => (e: PointerEvent): void => {
+    if (!pointersRef.current.has(e.pointerId)) return;
+    pointersRef.current.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+    const pts = [...pointersRef.current.values()];
+    if (pts.length === 2) {
+      const d = Math.hypot(pts[0]!.x - pts[1]!.x, pts[0]!.y - pts[1]!.y);
+      if (pinchRef.current && d > 0) applyZoom(pinchRef.current / d);
+      pinchRef.current = d;
+    } else {
+      updateProbe(cell, e.offsetX, e.offsetY);
+    }
+  };
+  const onProbeUp = (e: PointerEvent): void => {
+    pointersRef.current.delete(e.pointerId);
+    pinchRef.current = null;
+  };
+
+  const resetWin = (): void => setView({ win_z: 4, win_x: 3 });
+
+  // wheel zoom on the maps (passive:false so the page does not scroll)
+  useEffect(() => {
+    const onWheel = (e: WheelEvent): void => {
+      e.preventDefault();
+      applyZoom(Math.exp(e.deltaY * 0.0012));
+    };
+    const els = [eAnim.current, hAnim.current];
+    els.forEach((el) => el?.addEventListener('wheel', onWheel, { passive: false }));
+    return () => els.forEach((el) => el?.removeEventListener('wheel', onWheel));
+    // mounted once; applyZoom reads params live
+  }, []);
+
+  const probeVals = (pr: ProbeState): { xN: number; zN: number; E: number; H: number; phase: number; medium: number } | null => {
+    const ph = fieldCache.value;
+    const src = srcFor(pr.cell);
+    if (!ph || !src) return null;
+    const q = pr.iz * ph.Nx + pr.ix;
+    const compAt = (
+      arr: { re: Record<string, Float32Array>; im: Record<string, Float32Array> },
+      comp: CompKey,
+    ): number => {
+      if (comp === 'mag') {
+        return Math.hypot(
+          arr.re.x![q]!, arr.im.x![q]!, arr.re.y![q]!, arr.im.y![q]!, arr.re.z![q]!, arr.im.z![q]!,
+        );
+      }
+      const k = comp as 'x' | 'y' | 'z';
+      return arr.re[k]![q]! * Math.cos(anim.phase) - arr.im[k]![q]! * Math.sin(anim.phase);
+    };
+    const x = src.xMin + (pr.ix / (src.Nx - 1)) * (src.xMax - src.xMin);
+    const z = src.zMin + (pr.iz / (src.Nz - 1)) * (src.zMax - src.zMin);
+    const kE = srcRef.current.ec === 'mag' ? 'y' : srcRef.current.ec;
+    const phase = (Math.atan2(ph.E.im[kE]![q]!, ph.E.re[kE]![q]!) * 180) / Math.PI;
+    return {
+      xN: x / src.lambda0,
+      zN: z / src.lambda0,
+      E: compAt(ph.E, srcRef.current.ec),
+      H: compAt(ph.H, srcRef.current.hc),
+      phase,
+      medium: z < 0 ? 1 : 2,
+    };
+  };
+
+  const mapAria = (field: 'E' | 'H'): string => {
+    const S0 = cache?.S;
+    if (!S0) return `${field} map`;
+    return S.a11y.mapLabel
+      .replace('{field}', field)
+      .replace('{pol}', S0.pol)
+      .replace('{theta}', fixed(S0.theta_i_deg, 1))
+      .replace('{regime}', S.regimes[S0.regime] ?? S0.regime)
+      .replace('{gamma}', fixed(S0.absGamma, 2));
+  };
+
+  const probeCard = (cell: ProbeCell): JSX.Element | null => {
+    if (!probe || probe.cell !== cell) return null;
+    const v = probeVals(probe);
+    if (!v) return null;
+    const src = srcFor(cell);
+    return (
+      <div class="probe-card" data-testid="probe-card">
+        <div class="probe-head">
+          <span>{S.probe.title}</span>
+          <button type="button" class="probe-close" aria-label={S.probe.close} onClick={() => setProbe(null)}>
+            ×
+          </button>
+        </div>
+        <dl class="mono">
+          <dt>{S.probe.x}</dt>
+          <dd>{fixed(v.xN, 3)}</dd>
+          <dt>{S.probe.z}</dt>
+          <dd>{fixed(v.zN, 3)}</dd>
+          <dt>{S.probe.e}</dt>
+          <dd>
+            {sig(v.E, 4)} {src?.unit}
+          </dd>
+          <dt>{S.probe.h}</dt>
+          <dd>
+            {sig(v.H, 4)} {cell === 'e' ? (srcRef.current.h?.unit ?? 'A/m') : (src?.unit ?? 'A/m')}
+          </dd>
+          <dt>{S.probe.phase}</dt>
+          <dd>{fixed(v.phase, 1)}°</dd>
+          <dt>{S.probe.medium}</dt>
+          <dd>{v.medium}</dd>
+        </dl>
+      </div>
+    );
+  };
+
+  // Frame governor (M-01): rolling EMA of draw time; step the grid down
+  // (241 -> 201 -> 161 -> 121) when the frame budget blows, back up when idle.
+  const compactShell = useMedia('(max-width: 599px)');
+  const compactShellRef = useRef(compactShell);
+  compactShellRef.current = compactShell;
+  const gov = useRef({ ema: 8, idx: 0, lastAdj: 0 });
+  const stageVisible = useRef(true);
+  const GRID_STEPS = [241, 201, 161, 121];
+
+  useEffect(() => {
+    if (stage.current) {
+      stage.current.dataset.grid = `${params.value.view.Nx}x${params.value.view.Nz}`;
+      const startIdx = GRID_STEPS.indexOf(params.value.view.Nx);
+      gov.current.idx = startIdx >= 0 ? startIdx : 0;
+    }
+    const io = new IntersectionObserver(
+      (es) => {
+        stageVisible.current = es.some((e) => e.isIntersecting);
+      },
+      { threshold: 0.05 },
+    );
+    if (stage.current) io.observe(stage.current);
+    return () => io.disconnect();
+    // mounted once
+  }, []);
 
   useEffect(() => {
     let raf = 0;
@@ -110,18 +324,49 @@ export function AnimationTab(): JSX.Element {
     window.addEventListener('resize', onResize);
     document.addEventListener('fullscreenchange', onResize);
 
-    const draw = (): void => {
-      const { e, h, q, capE, capH } = srcRef.current;
+    const drawChrome = (): void => {
+      const { e, h, capE, capH, geom } = srcRef.current;
+      if (e && eChrome.current) drawMapChrome(eChrome.current, e, { caption: capE, geom, compactBar: compactShellRef.current });
+      if (h && hChrome.current) drawMapChrome(hChrome.current, h, { caption: capH, geom, compactBar: compactShellRef.current });
+    };
+
+    const draw = (withChrome: boolean): void => {
+      const t0 = performance.now();
+      const { e, h, q, geom } = srcRef.current;
       const ph = anim.phase;
-      if (e && eCanvas.current) drawMap(eCanvas.current, e, ph, { quiver: q, caption: capE });
-      if (h && hCanvas.current) drawMap(hCanvas.current, h, ph, { quiver: q, caption: capH });
+      if (withChrome) drawChrome();
+      if (e && eAnim.current) drawMapPixels(eAnim.current, e, ph, { quiver: q, probe: probePx('e'), compactBar: compactShellRef.current });
+      if (h && hAnim.current) drawMapPixels(hAnim.current, h, ph, { quiver: q, probe: probePx('h'), compactBar: compactShellRef.current });
+      void geom;
       if (phiLbl.current) phiLbl.current.textContent = `${(((ph * 180) / Math.PI) % 360).toFixed(0)}°`;
+      // governor bookkeeping (playing frames only)
+      if (anim.playing) {
+        const g = gov.current;
+        const dt = performance.now() - t0;
+        g.ema = g.ema * 0.9 + dt * 0.1;
+        const now = t0;
+        if (now - g.lastAdj > 900 && g.ema > 14 && g.idx < GRID_STEPS.length - 1) {
+          g.idx += 1;
+          g.lastAdj = now;
+          const n = GRID_STEPS[g.idx]!;
+          if (stage.current) stage.current.dataset.grid = `${n}x${n}`;
+          setView({ Nx: n, Nz: n });
+        } else if (now - g.lastAdj > 5000 && g.ema < 5 && g.idx > 0) {
+          g.idx -= 1;
+          g.lastAdj = now;
+          const n = GRID_STEPS[g.idx]!;
+          if (stage.current) stage.current.dataset.grid = `${n}x${n}`;
+          setView({ Nx: n, Nz: n });
+        }
+      }
     };
 
     const tick = (t: number): void => {
       raf = requestAnimationFrame(tick);
       const dt = last ? Math.min(0.1, (t - last) / 1000) : 0;
       last = t;
+      // paused while hidden or off-screen (M-01): the clock does not advance
+      if (document.hidden || !stageVisible.current) return;
       acc += dt;
       emitAcc += dt;
       if (anim.playing) {
@@ -132,11 +377,13 @@ export function AnimationTab(): JSX.Element {
         }
         if (acc >= 1 / 30) {
           acc = 0;
-          draw();
+          const chrome = drawFlag.current;
+          drawFlag.current = false;
+          draw(chrome);
         }
       } else if (drawFlag.current) {
         drawFlag.current = false;
-        draw();
+        draw(true);
       }
     };
     raf = requestAnimationFrame(tick);
@@ -155,8 +402,8 @@ export function AnimationTab(): JSX.Element {
 
   // Every canvas box is observed on its own: a sheet snap, a drawer toggle or a
   // rotation can resize a map without the window or the shell changing (B1a).
-  useResizeRedraw(eCanvas, requestRedraw);
-  useResizeRedraw(hCanvas, requestRedraw);
+  useResizeRedraw(eAnim, requestRedraw);
+  useResizeRedraw(hAnim, requestRedraw);
 
   const compOptions = (o: CompKey[], field: 'E' | 'H'): Array<{ value: string; label: string }> =>
     o.map((c) => ({ value: c, label: compText(field, c) }));
@@ -232,11 +479,35 @@ export function AnimationTab(): JSX.Element {
       <div class="anim-body">
         <div class="anim-stage" ref={stage}>
           <div class="map-cell map-e" data-testid="field-map-e">
-            <canvas ref={eCanvas} class="fieldmap" />
+            <canvas ref={eChrome} class="fieldmap fieldmap-chrome" aria-hidden="true" />
+            <canvas
+              ref={eAnim}
+              class="fieldmap fieldmap-anim"
+              role="img"
+              aria-label={mapAria('E')}
+              onPointerDown={onProbeDown('e')}
+              onPointerMove={onProbeMove('e')}
+              onPointerUp={onProbeUp}
+              onPointerCancel={onProbeUp}
+              onDblClick={resetWin}
+            />
+            {probeCard('e')}
           </div>
           <TransportBar stageRef={stage} />
           <div class="map-cell map-h" data-testid="field-map-h">
-            <canvas ref={hCanvas} class="fieldmap" />
+            <canvas ref={hChrome} class="fieldmap fieldmap-chrome" aria-hidden="true" />
+            <canvas
+              ref={hAnim}
+              class="fieldmap fieldmap-anim"
+              role="img"
+              aria-label={mapAria('H')}
+              onPointerDown={onProbeDown('h')}
+              onPointerMove={onProbeMove('h')}
+              onPointerUp={onProbeUp}
+              onPointerCancel={onProbeUp}
+              onDblClick={resetWin}
+            />
+            {probeCard('h')}
           </div>
         </div>
         <LivePanel />

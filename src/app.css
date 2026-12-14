@@ -2228,3 +2228,190 @@ select,
 .field .segmented button {
   flex: 1 1 0;
 }
+
+
+/* ==========================================================================
+   B3 — layered maps (chrome over pixels), probe card, chart chrome.
+   ========================================================================== */
+
+.fieldmap-chrome {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2; /* chrome sits OVER the pixel layer (transparent outside its marks) */
+  background: transparent; /* override .fieldmap panel bg, or it hides the pixels */
+}
+
+.fieldmap-anim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: transparent;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.probe-card {
+  position: absolute;
+  left: 8px;
+  bottom: 34px;
+  z-index: 5;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  max-width: calc(100% - 16px);
+}
+
+.probe-card .probe-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.probe-card .probe-close {
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+
+.probe-card dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 1px 12px;
+}
+
+.probe-card dt {
+  color: var(--muted);
+}
+
+.probe-card dd {
+  margin: 0;
+  text-align: right;
+}
+
+.plot {
+  width: 100%;
+  height: clamp(220px, 38dvh, 420px);
+}
+
+.sweep-switch {
+  display: none;
+}
+
+@container shell (max-width: 599px) {
+  .sweep-switch {
+    display: inline-flex;
+  }
+
+  .sweep-chart:not(.is-selected) {
+    display: none;
+  }
+
+  .sweep-tab .grid-2 {
+    scroll-snap-type: y proximity;
+  }
+
+  .sweep-chart {
+    scroll-snap-align: start;
+  }
+}
+
+.chart-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.results-tab .table td:first-child {
+  color: var(--muted);
+}
+
+details.eq {
+  border-top: 1px solid var(--border);
+  padding: 6px 0;
+}
+
+details.eq > summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+}
+
+.chart-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.chart-tip {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  pointer-events: none;
+  max-width: calc(100% - 16px);
+  z-index: 3;
+}
+
+.standing-tab canvas.plot {
+  touch-action: pan-y;
+}
+
+.sweep-tab canvas.plot {
+  touch-action: none;
+  cursor: ew-resize;
+}
+
+.legend-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel-alt);
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.legend-toggle.is-on {
+  color: var(--text);
+  border-color: var(--accent-dim);
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex: 0 0 auto;
+}
+
+.sweep-chart .btn {
+  margin-top: 6px;
+}

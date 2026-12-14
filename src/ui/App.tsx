@@ -17,7 +17,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { S } from '../i18n/en';
 import { useMedia } from '../lib/useMedia';
-import { lastError, nudgePhase, playing, resetPhase, tab, togglePlay, type TabId } from '../state/store';
+import { anim, lastError, nudgePhase, playing, resetPhase, tab, togglePlay, type TabId } from '../state/store';
 import { AnimationTab } from './tabs/AnimationTab';
 import { MediaTab } from './tabs/MediaTab';
 import { ResultsTab } from './tabs/ResultsTab';
@@ -65,7 +65,10 @@ export function App(): JSX.Element {
       /* storage unavailable: still show the card for this session */
     }
     setShowStart(true);
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) playing.value = true;
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      playing.value = true;
+      anim.playing = true; // the rAF loop reads anim.playing, not the signal
+    }
   }, []);
 
   // Escape closes the help sheet first (it is modal), then the drawer (below).

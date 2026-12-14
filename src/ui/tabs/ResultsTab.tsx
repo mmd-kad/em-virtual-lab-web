@@ -1,7 +1,9 @@
 /**
- * Results and Theory tab — the numeric report (a port of updateResults) next to
- * the formula panel (a port of updateTheory, rendered with KaTeX instead of
- * MATLAB's restricted LaTeX interpreter).
+ * Results and Theory tab (B3, finishing U4f/U5d): the numeric report as
+ * grouped tables (Media · Geometry · Coefficients · Power · Special angles ·
+ * Standing wave · PEC surface), Copy (text report) and CSV (angle sweep)
+ * export buttons, and the formula panel as collapsible cards with the
+ * current key values substituted at the top.
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
@@ -9,13 +11,15 @@ import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import { buildReport } from '../../lib/report';
 import { THEORY } from '../../lib/theory';
+import { cxTxt, eng, fixed, g6, phaseTxt } from '../../lib/format';
 import { S } from '../../i18n/en';
-import { single, standing } from '../../state/store';
+import { params, single, standing, sweep } from '../../state/store';
 import { Button, Card } from '../widgets';
 
 export function ResultsTab(): JSX.Element {
   const S0 = single.value;
   const W = standing.value;
+  const C = sweep.value;
   const [copied, setCopied] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
@@ -27,7 +31,7 @@ export function ResultsTab(): JSX.Element {
    */
   useEffect(() => {
     const sync = (): void => {
-      const nodes = root.current?.querySelectorAll<HTMLElement>('.eq-body, .report') ?? [];
+      const nodes = root.current?.querySelectorAll<HTMLElement>('.eq-body, .table-scroll') ?? [];
       nodes.forEach((el) => {
         const overflows = el.scrollWidth > el.clientWidth + 1;
         el.tabIndex = overflows ? 0 : -1;
@@ -73,27 +77,161 @@ export function ResultsTab(): JSX.Element {
     }
   };
 
+  const downloadCsv = (): void => {
+    if (!C) return;
+    const head = 'theta_deg,absGamma_TE,absGamma_TM,absTau_TE,absTau_TM,R_TE,R_TM,T_TE,T_TM,phaseGamma_TE_deg,phaseGamma_TM_deg';
+    const rows = C.theta_deg.map((th, i) => {
+      const g = (v: number | undefined): string => (v === undefined || !Number.isFinite(v) ? '' : String(v));
+      const tau = (t: { re: number; im: number }): number => Math.hypot(t.re, t.im);
+      return [
+        g(th),
+        g(C.absGamma_TE[i]),
+        g(C.absGamma_TM[i]),
+        g(tau(C.TE.tau[i]!)),
+        g(tau(C.TM.tau[i]!)),
+        g(C.TE.R[i]),
+        g(C.TM.R[i]),
+        g(C.TE.T[i]),
+        g(C.TM.T[i]),
+        g(C.phaseGamma_TE_deg[i]),
+        g(C.phaseGamma_TM_deg[i]),
+      ].join(',');
+    });
+    const blob = new Blob([head + '\n' + rows.join('\n')], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'em-angle-sweep.csv';
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
+
+  const swr = W ? (Number.isFinite(W.swr) ? fixed(W.swr, 4) : Number.isNaN(W.swr) ? 'n/a' : '∞') : '—';
+  const thetaT = S0.is_PEC ? '—' : S0.is_TIR ? S.status.evanescent : `${fixed(S0.theta_t_deg, 3)}°`;
+
+  const groups: Array<{ title: string; rows: Array<[string, string]> }> = [
+    {
+      title: S.results.media,
+      rows: [
+        ['n₁', cxTxt(S0.n1.re, S0.n1.im, 4)],
+        ['η₁ [Ω]', cxTxt(S0.eta1.re, S0.eta1.im, 4)],
+        ['λ₁', eng(S0.lambda1, 'm')],
+        ['α₁ [Np/m]', g6(S0.att1)],
+        ['n₂', cxTxt(S0.n2.re, S0.n2.im, 4)],
+        ['η₂ [Ω]', cxTxt(S0.eta2.re, S0.eta2.im, 4)],
+        ['λ₂', eng(S0.lambda2, 'm')],
+        ['α₂ [Np/m]', g6(S0.att2)],
+      ],
+    },
+    {
+      title: S.results.geometry,
+      rows: [
+        ['θi', `${fixed(S0.theta_i_deg, 3)}°`],
+        ['θr', `${fixed(S0.theta_i_deg, 3)}°`],
+        ['θt', thetaT],
+        ['f', eng(S0.P.f_Hz, 'Hz')],
+        ['λ₀', eng(S0.lambda0, 'm')],
+      ],
+    },
+    {
+      title: S.results.coefficients,
+      rows: [
+        ['Γ', cxTxt(S0.Gamma.re, S0.Gamma.im, 4)],
+        ['τ', cxTxt(S0.tau.re, S0.tau.im, 4)],
+        ['|Γ|', fixed(S0.absGamma, 6)],
+        ['arg Γ', phaseTxt(S0.phaseGamma_deg)],
+      ],
+    },
+    {
+      title: S.results.power,
+      rows: [
+        ['R', fixed(S0.R, 6)],
+        ['T', fixed(S0.T, 6)],
+        ['R + T', fixed(S0.RplusT, 6)],
+        ['SWR', swr],
+      ],
+    },
+    {
+      title: S.results.special,
+      rows: [
+        ['θB', Number.isFinite(S0.theta_B_deg) ? `${fixed(S0.theta_B_deg, 3)}° (${S0.theta_B_src})` : '—'],
+        ['θc', Number.isFinite(S0.theta_c_deg) ? `${fixed(S0.theta_c_deg, 3)}°` : '—'],
+        ['regime', S.regimes[S0.regime] ?? S0.regime],
+      ],
+    },
+  ];
+  if (W) {
+    groups.push({
+      title: S.results.standingGroup,
+      rows: [
+        ['SWR', swr],
+        ['|Γ|', fixed(S0.absGamma, 6)],
+        ['arg Γ', phaseTxt(S0.phaseGamma_deg)],
+        ['kz1', `${cxTxt(W.kz1.re, W.kz1.im)} rad/m`],
+        ['λ₁', eng(W.lambda1, 'm')],
+      ],
+    });
+  }
+  if (S0.is_PEC && W) {
+    groups.push({
+      title: S.results.pecSurface,
+      rows: [
+        ['|Js|', `${g6(Math.abs(W.Js))} A/m`],
+        ['ρs', Number.isFinite(W.rho_s) ? `${g6(W.rho_s)} C/m²` : '0 (TE: no normal E)'],
+      ],
+    });
+  }
+
+  const liveLine = `Γ = ${cxTxt(S0.Gamma.re, S0.Gamma.im, 3)} · τ = ${cxTxt(
+    S0.tau.re,
+    S0.tau.im,
+    3,
+  )} · θB = ${Number.isFinite(S0.theta_B_deg) ? `${fixed(S0.theta_B_deg, 2)}°` : '—'} · θc = ${
+    Number.isFinite(S0.theta_c_deg) ? `${fixed(S0.theta_c_deg, 2)}°` : '—'
+  } · θᵢ = ${fixed(params.value.theta_i_deg as number, 2)}°`;
+
   return (
     <div class="tab-body results-tab" ref={root}>
-      <Card
-        title={S.results.reportTitle}
-        class="report-card"
-      >
+      <Card title={S.results.reportTitle} class="report-card">
         <div class="report-actions">
           <Button label={copied ? S.results.copied : S.results.copy} kind="ghost" onClick={() => void copy()} />
+          <Button label={S.results.csv} kind="ghost" onClick={downloadCsv} />
         </div>
-        <pre class="report mono">
-          {lines.join('\n')}
-        </pre>
+        <div class="grid-2">
+          {groups.map((grp) => (
+            <div class="table-scroll" key={grp.title}>
+              <h3 class="group-subtitle">{grp.title}</h3>
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>{S.results.quantity}</th>
+                    <th>{S.results.value}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {grp.rows.map(([k, v]) => (
+                    <tr key={k}>
+                      <td>{k}</td>
+                      <td class="mono">{v}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
+        </div>
       </Card>
 
       <Card title={S.results.theoryTitle} class="theory-card">
+        <p class="hint mono" data-testid="theory-live">
+          {liveLine}
+        </p>
         <div class="theory">
           {html.map((eq, i) => (
-            <div class="eq" key={i}>
-              <span class="eq-note">{eq.note}</span>
+            <details class="eq" key={i} open={i === 0}>
+              <summary>{eq.note || `${S.results.equation} ${i + 1}`}</summary>
               <div class="eq-body" dangerouslySetInnerHTML={{ __html: eq.html }} />
-            </div>
+            </details>
           ))}
         </div>
       </Card>

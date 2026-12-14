@@ -48,6 +48,22 @@ export interface Marker {
   color: string;
   shape?: 'circle' | 'triangle' | 'square';
   size?: number;
+  /** Short Rich-markup label drawn above the marker (node/antinode). */
+  label?: string;
+}
+
+/** Plot area in CSS pixels, returned by drawPlot for crosshair/drag mapping. */
+export interface PlotArea {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+  l: number;
+  t: number;
+  pw: number;
+  ph: number;
+  w: number;
+  h: number;
 }
 
 export interface VLine {
@@ -70,6 +86,8 @@ export interface PlotOpts {
   legend?: boolean;
   /** Draw a dashed line at y = 0. */
   zeroLine?: boolean;
+  /** Crosshair at this data-x (M-05): vertical line + a dot on every series. */
+  crosshairX?: number;
 }
 
 /** 1-2-5 style ticks over [lo, hi]. */
@@ -94,9 +112,9 @@ function trimNum(v: number): string {
   return String(Number(v.toPrecision(4)));
 }
 
-export function drawPlot(canvas: HTMLCanvasElement, o: PlotOpts): void {
+export function drawPlot(canvas: HTMLCanvasElement, o: PlotOpts): PlotArea | null {
   const s = fit(canvas);
-  if (!s) return;
+  if (!s) return null;
   const { ctx, w, h } = s;
   ctx.fillStyle = T.panel;
   ctx.fillRect(0, 0, w, h);
@@ -277,6 +295,26 @@ export function drawPlot(canvas: HTMLCanvasElement, o: PlotOpts): void {
     ctx.fill();
     ctx.stroke();
   }
+  // crosshair (M-05): vertical line + interpolated dots on each series
+  if (o.crosshairX !== undefined && Number.isFinite(o.crosshairX) && o.crosshairX >= x0 && o.crosshairX <= x1) {
+    const cx = sx(o.crosshairX);
+    ctx.save();
+    ctx.strokeStyle = T.muted;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx, m.t);
+    ctx.lineTo(cx, m.t + ph);
+    ctx.stroke();
+    for (const sr of o.series) {
+      const yv = interpSeries(sr.x, sr.y, o.crosshairX);
+      if (!Number.isFinite(yv)) continue;
+      ctx.fillStyle = sr.color;
+      ctx.beginPath();
+      ctx.arc(cx, sy(yv), 3.2, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
   ctx.restore();
 
   // frame
@@ -304,7 +342,7 @@ export function drawPlot(canvas: HTMLCanvasElement, o: PlotOpts): void {
     const bx = m.l + pw - Math.min(legendW, pw - 8) - 6;
     const by = m.t + 6;
     const bw = Math.min(legendW, pw - 12);
-    ctx.fillStyle = 'T.plate';
+    ctx.fillStyle = T.plate;
     ctx.beginPath();
     if (typeof ctx.roundRect === 'function') ctx.roundRect(bx, by, bw, legendH, 4);
     else ctx.rect(bx, by, bw, legendH);
@@ -325,4 +363,36 @@ export function drawPlot(canvas: HTMLCanvasElement, o: PlotOpts): void {
       ly += 14;
     }
   }
+  return { x0, x1, y0, y1, l: m.l, t: m.t, pw, ph, w, h };
+}
+
+function interpSeries(x: number[], y: number[], at: number): number {
+  let prevX = NaN;
+  let prevY = NaN;
+  for (let i = 0; i < x.length; i++) {
+    const xv = x[i]!;
+    const yv = y[i]!;
+    if (!Number.isFinite(xv)) continue;
+    if (xv >= at) {
+      if (!Number.isFinite(yv)) return NaN;
+      if (!Number.isFinite(prevX) || xv === prevX) return yv;
+      return prevY + ((yv - prevY) * (at - prevX)) / (xv - prevX);
+    }
+    prevX = xv;
+    prevY = yv;
+  }
+  return NaN;
+}
+
+/** Export a canvas as a PNG download (M-05). */
+export function downloadPng(canvas: HTMLCanvasElement, filename: string): void {
+  canvas.toBlob((blob) => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }, 'image/png');
 }

@@ -16,7 +16,7 @@ import type { CompKey } from '../state/store';
 import { fit } from './plot';
 import { FONT_SMALL, T } from './theme';
 import { drawRich, drawRichText, parseRich, richTextWidth } from './rich';
-import { sci } from '../lib/format';
+import { eng } from '../lib/format';
 
 export interface MapSource {
   Nx: number;
@@ -167,10 +167,44 @@ function imgFor(src: MapSource): { canvas: HTMLCanvasElement; data: ImageData } 
   return c;
 }
 
+export interface GeomOpts {
+  pol: 'TE' | 'TM';
+  thetaIDeg: number;
+  /** NaN when there is no transmitted ray (TIR / PEC). */
+  thetaTDeg: number;
+  tir: boolean;
+  /** Evanescent 1/e depth in metres (TIR only). */
+  deltaM: number;
+}
+
+export interface ProbePoint {
+  /** CSS-pixel position inside the canvas. */
+  px: number;
+  py: number;
+}
+
 export interface MapOpts {
   quiver?: Quiver;
   /** Colour-bar caption, e.g. "E_y [V/m]". Markup is allowed (item 7). */
   caption?: string;
+  /** Geometry overlay (M-04): rays, normal, arcs, polarization glyph. */
+  geom?: GeomOpts;
+  /** Probe marker position (CSS px), drawn by the pixel layer. */
+  probe?: ProbePoint | null;
+  /** Horizontal colour bar under the plot (compact shell only, M-02). */
+  compactBar?: boolean;
+}
+
+export interface MapGeom {
+  l: number;
+  t: number;
+  pw: number;
+  ph: number;
+  w: number;
+  h: number;
+  compact: boolean;
+  cbLabels: string[];
+  cb: { x: number; y: number; w: number; h: number; horiz: boolean };
 }
 
 /** Rounded rectangle with a plain-rect fallback for older canvas builds. */
@@ -180,24 +214,39 @@ function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: n
   else ctx.rect(x, y, w, h);
 }
 
-/** Draw one animation frame. `phase` is in radians. */
-export function drawMap(canvas: HTMLCanvasElement, src: MapSource, phase: number, opts: MapOpts = {}): void {
-  const s = fit(canvas);
-  if (!s) return;
-  const { ctx, w, h } = s;
+/**
+ * Plot geometry shared by the chrome layer, the pixel layer and the probe
+ * (M-01/M-02): on a narrow canvas the colour bar moves under the plot as a
+ * thin horizontal bar; labels are SI-prefixed ("3.19 mA/m").
+ */
+export function mapGeom(w: number, h: number, src: MapSource, ctx: CanvasRenderingContext2D, compactBar = false): MapGeom {
+  const compact = compactBar;
+  const cbLabels = src.signed ? [eng(src.scale, src.unit), '0', eng(-src.scale, src.unit)] : [eng(src.scale, src.unit), '0'];
+  ctx.font = FONT_SMALL;
+  const cbLabelW = Math.max(...cbLabels.map((l) => ctx.measureText(l).width));
+  const cbw = 10;
+  const m = compact
+    ? { l: 54, r: 16, t: 26, b: 64 }
+    : { l: 54, r: Math.ceil(cbw + cbLabelW + 20), t: 26, b: 30 };
+  const pw = Math.max(10, w - m.l - m.r);
+  const ph = Math.max(10, h - m.t - m.b);
+  const cb = compact
+    ? { x: m.l, y: m.t + ph + 20, w: pw * 0.72, h: 10, horiz: true }
+    : { x: m.l + pw + 12, y: m.t + ph * 0.14, w: cbw, h: ph * 0.72, horiz: false };
+  return { l: m.l, t: m.t, pw, ph, w, h, compact, cbLabels, cb };
+}
+
+function drawPixelsInternal(
+  ctx: CanvasRenderingContext2D,
+  g: MapGeom,
+  src: MapSource,
+  phase: number,
+  opts: MapOpts,
+): void {
+  const { w, h } = g;
   ctx.fillStyle = T.panel;
   ctx.fillRect(0, 0, w, h);
 
-  // ---- margins measured from the actual colour-bar labels (item 3: no clipping)
-  const cbLabels = src.signed ? [sci(src.scale), '0', sci(-src.scale)] : [sci(src.scale), '0'];
-  ctx.font = FONT_SMALL;
-  const cbw = 10;
-  const cbLabelW = Math.max(...cbLabels.map((l) => ctx.measureText(l).width));
-  const m = { l: 54, r: Math.ceil(cbw + cbLabelW + 20), t: 26, b: 30 };
-  const pw = Math.max(10, w - m.l - m.r);
-  const ph = Math.max(10, h - m.t - m.b);
-
-  // ---- pixels
   const { canvas: off, data } = imgFor(src);
   const px = data.data;
   const l = lut(src.signed);
@@ -230,105 +279,13 @@ export function drawMap(canvas: HTMLCanvasElement, src: MapSource, phase: number
   }
   off.getContext('2d')?.putImageData(data, 0, 0);
   ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(off, 0, 0, src.Nx, src.Nz, m.l, m.t, pw, ph);
+  ctx.drawImage(off, 0, 0, src.Nx, src.Nz, g.l, g.t, g.pw, g.ph);
 
-  // ---- geometry helpers
   const zSpan = src.zMax - src.zMin;
-  const yOf = (z: number): number => m.t + ((z - src.zMin) / zSpan) * ph;
-  const xOf = (x: number): number => m.l + ((x - src.xMin) / (src.xMax - src.xMin)) * pw;
+  const yOf = (z: number): number => g.t + ((z - src.zMin) / zSpan) * g.ph;
+  const xOf = (x: number): number => g.l + ((x - src.xMin) / (src.xMax - src.xMin)) * g.pw;
 
-  // ---- interface: stronger line plus a "z = 0" tag at the right end (item 4)
-  const y0 = yOf(0);
-  ctx.save();
-  ctx.strokeStyle = T.overlay;
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(m.l, y0);
-  ctx.lineTo(m.l + pw, y0);
-  ctx.stroke();
-  ctx.restore();
-  ctx.font = FONT_SMALL;
-  const zTag = 'z = 0';
-  const zTagW = ctx.measureText(zTag).width + 8;
-  ctx.fillStyle = T.plate;
-  rr(ctx, m.l + pw - zTagW - 4, y0 - 7, zTagW, 14, 3);
-  ctx.fill();
-  ctx.fillStyle = T.text;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(zTag, m.l + pw - zTagW, y0 + 1);
-
-  ctx.strokeStyle = T.axis;
-  ctx.lineWidth = 1;
-  ctx.strokeRect(m.l, m.t, pw, ph);
-
-  // ---- medium labels on a dark pill so they stay readable over red/orange bands
-  const pill = (text: string, top: boolean): void => {
-    // Rich: the label carries `*z*` markup, which fillText would print literally.
-    const size = 11;
-    const parts = parseRich(text);
-    const tw = richTextWidth(ctx, text, { size, color: T.text });
-    const boxW = tw + 10;
-    const boxH = 16;
-    const bx = m.l + 5;
-    const by = top ? m.t + 4 : m.t + ph - boxH - 4;
-    ctx.fillStyle = T.plate;
-    rr(ctx, bx, by, boxW, boxH, 3);
-    ctx.fill();
-    drawRichText(ctx, parts, bx + 5, by + boxH / 2, { size, color: T.text, baseline: 'middle', family: undefined });
-  };
-  pill('medium 1  (*z* < 0)', true);
-  pill('medium 2  (*z* > 0)', false);
-
-  // ---- ticks in wavelengths (rich text: x / lambda_0)
-  ctx.fillStyle = T.muted;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'top';
-  for (const frac of [-0.5, -0.25, 0, 0.25, 0.5]) {
-    const xv = frac * (src.xMax - src.xMin);
-    const p = xOf(xv);
-    if (p < m.l - 1 || p > m.l + pw + 1) continue;
-    ctx.fillText(`${Number((xv / src.lambda0).toFixed(2))}`, p, m.t + ph + 4);
-  }
-  ctx.save();
-  ctx.translate(11, m.t + ph / 2);
-  ctx.rotate(-Math.PI / 2);
-  drawRich(ctx, '*z* / *\u03bb*_{0}', 0, 0, {
-    size: 11, color: T.muted, align: 'center', baseline: 'middle',
-  });
-  ctx.restore();
-  drawRich(ctx, '*x* / *\u03bb*_{0}', m.l + pw / 2, h - 3, {
-    size: 11, color: T.muted, align: 'center', baseline: 'alphabetic',
-  });
-
-  // ---- colour bar
-  const cbx = m.l + pw + 12;
-  const cbh = ph * 0.72;
-  const cby = m.t + ph * 0.14;
-  const grad = ctx.createLinearGradient(0, cby + cbh, 0, cby);
-  const stops = src.signed ? DIVERGING : SEQUENTIAL;
-  for (let i = 0; i < stops.length; i++) {
-    const c = stops[i]!;
-    grad.addColorStop(i / (stops.length - 1), `rgb(${c[0]},${c[1]},${c[2]})`);
-  }
-  ctx.fillStyle = grad;
-  ctx.fillRect(cbx, cby, cbw, cbh);
-  ctx.strokeStyle = T.axis;
-  ctx.strokeRect(cbx, cby, cbw, cbh);
-  ctx.fillStyle = T.muted;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(cbLabels[0]!, cbx + cbw + 4, cby);
-  ctx.fillText('0', cbx + cbw + 4, cby + cbh / 2);
-  ctx.fillText(cbLabels[2] ?? cbLabels[1]!, cbx + cbw + 4, cby + cbh);
-
-  // ---- caption (rich: real subscripts)
-  ctx.fillStyle = T.text;
-  drawRich(ctx, opts.caption ?? `${src.label} [${src.unit}]`, m.l, 6, {
-    size: 13, color: T.text, weight: 600, baseline: 'top',
-  });
-
-  // ---- quiver (in-plane E, TM only)
+  // ---- quiver (in-plane E, TM only) — phase dependent, hence pixel layer
   if (opts.quiver && src.signed) {
     const { reX, imX, reZ, imZ } = opts.quiver;
     const stride = Math.max(6, Math.round(src.Nx / 22));
@@ -341,7 +298,7 @@ export function drawMap(canvas: HTMLCanvasElement, src: MapSource, phase: number
         maxMag = Math.max(maxMag, Math.hypot(vx, vz));
       }
     }
-    const cell = pw / Math.ceil(src.Nx / stride);
+    const cell = g.pw / Math.ceil(src.Nx / stride);
     ctx.strokeStyle = T.overlaySoft;
     ctx.fillStyle = T.overlaySoft;
     ctx.lineWidth = 1;
@@ -375,4 +332,298 @@ export function drawMap(canvas: HTMLCanvasElement, src: MapSource, phase: number
       }
     }
   }
+
+  // ---- probe marker
+  if (opts.probe) {
+    const { px: pxp, py: pyp } = opts.probe;
+    ctx.save();
+    ctx.strokeStyle = T.overlay;
+    ctx.fillStyle = T.overlay;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(pxp - 9, pyp);
+    ctx.lineTo(pxp + 9, pyp);
+    ctx.moveTo(pxp, pyp - 9);
+    ctx.lineTo(pxp, pyp + 9);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(pxp, pyp, 5, 0, 2 * Math.PI);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+/** Geometry overlay (M-04): dashed normal, k_i/k_r/k_t arrows, angle arcs, glyph. */
+function drawGeometry(ctx: CanvasRenderingContext2D, g: MapGeom, src: MapSource, geom: GeomOpts): void {
+  const { l: ml, t: mt, pw, ph } = g;
+  const zSpan = src.zMax - src.zMin;
+  const yOf = (z: number): number => mt + ((z - src.zMin) / zSpan) * ph;
+  const xOf = (x: number): number => ml + ((x - src.xMin) / (src.xMax - src.xMin)) * pw;
+  const O = { x: xOf(0), y: yOf(0) };
+  const L = 0.42 * src.lambda0;
+  const rad = Math.PI / 180;
+  const si = Math.sin(geom.thetaIDeg * rad);
+  const ci = Math.cos(geom.thetaIDeg * rad);
+
+  const arrow = (from: { x: number; y: number }, to: { x: number; y: number }, color: string): void => {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.stroke();
+    const a = Math.atan2(to.y - from.y, to.x - from.x);
+    const hl = 8;
+    ctx.beginPath();
+    ctx.moveTo(to.x, to.y);
+    ctx.lineTo(to.x - hl * Math.cos(a - 0.42), to.y - hl * Math.sin(a - 0.42));
+    ctx.lineTo(to.x - hl * Math.cos(a + 0.42), to.y - hl * Math.sin(a + 0.42));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  };
+
+  const label = (text: string, x: number, y: number): void => {
+    const wdt = richTextWidth(ctx, text, { size: 11, color: T.text }) + 8;
+    ctx.fillStyle = T.plate;
+    rr(ctx, x - wdt / 2, y - 8, wdt, 16, 3);
+    ctx.fill();
+    drawRichText(ctx, parseRich(text), x, y, { size: 11, color: T.text, baseline: 'middle', align: 'center', family: undefined });
+  };
+
+  ctx.save();
+  ctx.setLineDash([5, 4]);
+  ctx.strokeStyle = T.overlaySoft;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(O.x, mt);
+  ctx.lineTo(O.x, mt + ph);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  const pKiStart = { x: xOf(-si * L), y: yOf(-ci * L) };
+  const pKrEnd = { x: xOf(si * L), y: yOf(-ci * L) };
+  arrow(pKiStart, O, T.overlay);
+  arrow(O, pKrEnd, T.overlay);
+  label('*k*_{i}', pKiStart.x - 4, pKiStart.y - 10);
+  label('*k*_{r}', pKrEnd.x + 4, pKrEnd.y - 10);
+
+  const hasKt = Number.isFinite(geom.thetaTDeg) && !geom.tir;
+  if (hasKt) {
+    const st = Math.sin(geom.thetaTDeg * rad);
+    const ct = Math.cos(geom.thetaTDeg * rad);
+    const pKtEnd = { x: xOf(st * L), y: yOf(ct * L) };
+    arrow(O, pKtEnd, T.accent);
+    label('*k*_{t}', pKtEnd.x + 6, pKtEnd.y + 12);
+  }
+
+  // angle arcs: θi between upward normal and the incident ray (west side),
+  // θt between downward normal and the transmitted ray (east side)
+  const arcTo = (toPt: { x: number; y: number }, fromAngle: number, color: string): void => {
+    const a1 = Math.atan2(toPt.y - O.y, toPt.x - O.x);
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(O.x, O.y, 30, fromAngle, a1, true);
+    ctx.stroke();
+    ctx.restore();
+  };
+  arcTo(pKiStart, -Math.PI / 2, T.overlay);
+  label('*θ*_{i}', O.x - 36, O.y - 30);
+  if (hasKt) {
+    const st = Math.sin(geom.thetaTDeg * rad);
+    const ct = Math.cos(geom.thetaTDeg * rad);
+    const pKtEnd = { x: xOf(st * L), y: yOf(ct * L) };
+    arcTo(pKtEnd, Math.PI / 2, T.accent);
+    label('*θ*_{t}', O.x + st * 46 + 10, O.y + ct * 46 + 4);
+  }
+
+  // TIR evanescent band (1/e depth δ below the interface)
+  if (geom.tir && Number.isFinite(geom.deltaM) && geom.deltaM > 0) {
+    const yD = Math.min(mt + ph, yOf(geom.deltaM));
+    ctx.save();
+    ctx.fillStyle = 'rgba(240, 180, 60, 0.16)';
+    ctx.fillRect(ml, O.y, pw, Math.max(0, yD - O.y));
+    ctx.strokeStyle = 'rgba(240, 180, 60, 0.55)';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(ml, yD);
+    ctx.lineTo(ml + pw, yD);
+    ctx.stroke();
+    ctx.restore();
+    label(`evanescent *δ* = ${eng(geom.deltaM, 'm')}`, ml + pw / 2, Math.min(mt + ph - 12, yD + 12));
+  }
+
+  // polarization glyph, top-right inside medium 1
+  const gx = ml + pw - 52;
+  const gy = mt + 20;
+  ctx.save();
+  if (geom.pol === 'TE') {
+    ctx.strokeStyle = T.overlay;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(gx, gy, 8, 0, 2 * Math.PI);
+    ctx.stroke();
+    ctx.fillStyle = T.overlay;
+    ctx.beginPath();
+    ctx.arc(gx, gy, 2.2, 0, 2 * Math.PI);
+    ctx.fill();
+  } else {
+    ctx.strokeStyle = T.overlay;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(gx - 9, gy);
+    ctx.lineTo(gx + 9, gy);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(gx + 9, gy);
+    ctx.lineTo(gx + 3, gy - 4);
+    ctx.lineTo(gx + 3, gy + 4);
+    ctx.closePath();
+    ctx.fillStyle = T.overlay;
+    ctx.fill();
+  }
+  ctx.restore();
+  label(geom.pol, gx + 24, gy + 1);
+}
+
+function drawChromeInternal(ctx: CanvasRenderingContext2D, g: MapGeom, src: MapSource, opts: MapOpts): void {
+  const { l: ml, t: mt, pw, ph, h } = g;
+  const zSpan = src.zMax - src.zMin;
+  const yOf = (z: number): number => mt + ((z - src.zMin) / zSpan) * ph;
+  const xOf = (x: number): number => ml + ((x - src.xMin) / (src.xMax - src.xMin)) * pw;
+
+  // ---- interface: stronger line plus a "z = 0" tag at the right end
+  const y0 = yOf(0);
+  ctx.save();
+  ctx.strokeStyle = T.overlay;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(ml, y0);
+  ctx.lineTo(ml + pw, y0);
+  ctx.stroke();
+  ctx.restore();
+  ctx.font = FONT_SMALL;
+  const zTag = 'z = 0';
+  const zTagW = ctx.measureText(zTag).width + 8;
+  ctx.fillStyle = T.plate;
+  rr(ctx, ml + pw - zTagW - 4, y0 - 7, zTagW, 14, 3);
+  ctx.fill();
+  ctx.fillStyle = T.text;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(zTag, ml + pw - zTagW, y0 + 1);
+
+  ctx.strokeStyle = T.axis;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(ml, mt, pw, ph);
+
+  if (opts.geom) drawGeometry(ctx, g, src, opts.geom);
+
+  // ---- medium labels on a dark pill so they stay readable over red/orange bands
+  const pill = (text: string, top: boolean): void => {
+    const size = 11;
+    const parts = parseRich(text);
+    const tw = richTextWidth(ctx, text, { size, color: T.text });
+    const boxW = tw + 10;
+    const boxH = 16;
+    const bx = ml + 5;
+    const by = top ? mt + 4 : mt + ph - boxH - 4;
+    ctx.fillStyle = T.plate;
+    rr(ctx, bx, by, boxW, boxH, 3);
+    ctx.fill();
+    drawRichText(ctx, parts, bx + 5, by + boxH / 2, { size, color: T.text, baseline: 'middle', family: undefined });
+  };
+  pill('medium 1  (*z* < 0)', true);
+  pill('medium 2  (*z* > 0)', false);
+
+  // ---- ticks in wavelengths (rich text: x / lambda_0)
+  ctx.fillStyle = T.muted;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  for (const frac of [-0.5, -0.25, 0, 0.25, 0.5]) {
+    const xv = frac * (src.xMax - src.xMin);
+    const p = xOf(xv);
+    if (p < ml - 1 || p > ml + pw + 1) continue;
+    ctx.fillText(`${Number((xv / src.lambda0).toFixed(2))}`, p, mt + ph + 4);
+  }
+  ctx.save();
+  ctx.translate(11, mt + ph / 2);
+  ctx.rotate(-Math.PI / 2);
+  drawRich(ctx, '*z* / *λ*_{0}', 0, 0, {
+    size: 11, color: T.muted, align: 'center', baseline: 'middle',
+  });
+  ctx.restore();
+  drawRich(ctx, '*x* / *λ*_{0}', ml + pw / 2, h - 3, {
+    size: 11, color: T.muted, align: 'center', baseline: 'alphabetic',
+  });
+
+  // ---- colour bar (vertical, or horizontal under the plot when compact)
+  const { cb, cbLabels } = g;
+  const grad = cb.horiz ? ctx.createLinearGradient(cb.x, 0, cb.x + cb.w, 0) : ctx.createLinearGradient(0, cb.y + cb.h, 0, cb.y);
+  const stops = src.signed ? DIVERGING : SEQUENTIAL;
+  for (let i = 0; i < stops.length; i++) {
+    const c = stops[i]!;
+    grad.addColorStop(i / (stops.length - 1), `rgb(${c[0]},${c[1]},${c[2]})`);
+  }
+  ctx.fillStyle = grad;
+  ctx.fillRect(cb.x, cb.y, cb.w, cb.h);
+  ctx.strokeStyle = T.axis;
+  ctx.strokeRect(cb.x, cb.y, cb.w, cb.h);
+  ctx.fillStyle = T.muted;
+  ctx.font = FONT_SMALL;
+  if (cb.horiz) {
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText(cbLabels[cbLabels.length - 1]!, cb.x, cb.y + cb.h + 3);
+    ctx.fillText('0', cb.x + cb.w / 2, cb.y + cb.h + 3);
+    ctx.textAlign = 'right';
+    ctx.fillText(cbLabels[0]!, cb.x + cb.w, cb.y + cb.h + 3);
+  } else {
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(cbLabels[0]!, cb.x + cb.w + 4, cb.y);
+    ctx.fillText('0', cb.x + cb.w + 4, cb.y + cb.h / 2);
+    ctx.fillText(cbLabels[2] ?? cbLabels[1]!, cb.x + cb.w + 4, cb.y + cb.h);
+  }
+
+  // ---- caption (rich: real subscripts)
+  ctx.fillStyle = T.text;
+  drawRich(ctx, opts.caption ?? `${src.label} [${src.unit}]`, ml, 6, {
+    size: 13, color: T.text, weight: 600, baseline: 'top',
+  });
+}
+
+/**
+ * Static chrome layer (M-01): panel background, axes, labels, colour bar,
+ * caption and the geometry overlay. Transparent outside its marks — it is
+ * meant to sit OVER the pixel canvas. Redrawn on resize/parameter/theme
+ * changes only, never per frame.
+ */
+export function drawMapChrome(canvas: HTMLCanvasElement, src: MapSource, opts: MapOpts = {}): void {
+  const s = fit(canvas);
+  if (!s) return;
+  const g = mapGeom(s.w, s.h, src, s.ctx, opts.compactBar ?? false);
+  drawChromeInternal(s.ctx, g, src, opts);
+}
+
+/** Animated pixel layer (M-01): field pixels (+ quiver, probe) for one phase. */
+export function drawMapPixels(canvas: HTMLCanvasElement, src: MapSource, phase: number, opts: MapOpts = {}): void {
+  const s = fit(canvas);
+  if (!s) return;
+  const g = mapGeom(s.w, s.h, src, s.ctx, opts.compactBar ?? false);
+  drawPixelsInternal(s.ctx, g, src, phase, opts);
+}
+
+/** Single-canvas composite (kept for callers that do not layer). */
+export function drawMap(canvas: HTMLCanvasElement, src: MapSource, phase: number, opts: MapOpts = {}): void {
+  const s = fit(canvas);
+  if (!s) return;
+  const g = mapGeom(s.w, s.h, src, s.ctx, opts.compactBar ?? false);
+  drawPixelsInternal(s.ctx, g, src, phase, opts);
+  drawChromeInternal(s.ctx, g, src, opts);
 }
