@@ -15,7 +15,7 @@ import type { FieldCache } from '../core/fields';
 import type { CompKey } from '../state/store';
 import { fit } from './plot';
 import { FONT_SMALL, T } from './theme';
-import { drawRich } from './rich';
+import { drawRich, drawRichText, parseRich, richTextWidth } from './rich';
 import { sci } from '../lib/format';
 
 export interface MapSource {
@@ -264,19 +264,18 @@ export function drawMap(canvas: HTMLCanvasElement, src: MapSource, phase: number
 
   // ---- medium labels on a dark pill so they stay readable over red/orange bands
   const pill = (text: string, top: boolean): void => {
-    ctx.font = FONT_SMALL;
-    const tw = ctx.measureText(text).width;
+    // Rich: the label carries `*z*` markup, which fillText would print literally.
+    const size = 11;
+    const parts = parseRich(text);
+    const tw = richTextWidth(ctx, text, { size, color: T.text });
     const boxW = tw + 10;
-    const boxH = 15;
+    const boxH = 16;
     const bx = m.l + 5;
     const by = top ? m.t + 4 : m.t + ph - boxH - 4;
     ctx.fillStyle = T.plate;
     rr(ctx, bx, by, boxW, boxH, 3);
     ctx.fill();
-    ctx.fillStyle = T.text;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, bx + 5, by + boxH / 2 + 0.5);
+    drawRichText(ctx, parts, bx + 5, by + boxH / 2, { size, color: T.text, baseline: 'middle', family: undefined });
   };
   pill('medium 1  (*z* < 0)', true);
   pill('medium 2  (*z* > 0)', false);

@@ -175,3 +175,31 @@ test.describe('B-14 theme round-trip', () => {
     await page.evaluate(() => window.localStorage.removeItem('emlab.theme'));
   });
 });
+
+test.describe('B-16 two-up follows the content width, not the viewport', () => {
+  for (const [vw, expected] of [
+    [1024, false],
+    [1100, false],
+    [1200, false],
+    [1366, true],
+    [1920, true],
+  ] as const) {
+    test(`standing charts at ${vw}px viewport`, async ({ page }) => {
+      await page.setViewportSize({ width: vw, height: 900 });
+      await page.goto('/');
+      await page.locator('.tab').first().waitFor();
+      await page.locator('.tab').nth(2).click();
+      await page.waitForTimeout(350);
+      const m = await page.evaluate(() => {
+        const content = document.querySelector('.content')!;
+        const tops = Array.from(document.querySelectorAll('.plot')).map((p) => Math.round(p.getBoundingClientRect().top));
+        return {
+          contentW: Math.round(content.getBoundingClientRect().width),
+          twoUp: tops.length > 1 && tops[0] === tops[1],
+        };
+      });
+      // at 1024 the sidebar leaves ~700px, where two charts are cramped (Claude's review)
+      expect(m.twoUp, `content ${m.contentW}px at ${vw}px viewport`).toBe(expected);
+    });
+  }
+});
