@@ -26,6 +26,11 @@
   --radius-sm: 8px;
   --touch: 44px;
   --nav-h: 60px;
+  --accent-ink: #06251a;
+  --border-strong: #62739c;
+  --focus: #7dd3fc;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-2: 0 10px 28px rgba(0, 0, 0, 0.4);
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
   color-scheme: dark;
 }
@@ -39,7 +44,12 @@
     --text: #16202e;
     --muted: #5d6b85;
     --border: #d3dced;
-    --accent: #0f8a5f;
+    --accent: #0a7350;
+    --accent-ink: #ffffff;
+    --border-strong: #6e82a6;
+    --focus: #0369a1;
+    --shadow-1: 0 1px 2px rgba(15, 23, 42, 0.12);
+    --shadow-2: 0 10px 28px rgba(15, 23, 42, 0.18);
     --accent-dim: #b7e5d3;
     --warn-bg: #fdecec;
     --warn: #b3261e;
@@ -379,7 +389,7 @@ sub {
   min-height: 38px;
   padding: 8px 9px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   background: var(--panel-alt);
   color: var(--text);
   font-size: 14px; /* iOS: below 16px zooms on focus unless the container scales */
@@ -1489,7 +1499,7 @@ sub {
 .segmented {
   display: inline-flex;
   flex: 0 0 auto;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   overflow: hidden;
 }
@@ -2092,7 +2102,7 @@ sub {
   flex: 0 0 auto;
   width: 40px;
   min-height: 44px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--panel-alt);
   color: var(--text);
@@ -2152,7 +2162,7 @@ select,
   max-height: 88dvh;
   overflow: auto;
   padding: 16px 20px 20px;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--shadow-2);
 }
 
 .help-head {
@@ -2196,7 +2206,7 @@ select,
   border: 1px solid var(--accent-dim);
   border-radius: var(--radius);
   padding: 12px 14px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--shadow-2);
 }
 
 .start-card h2 {
@@ -2415,3 +2425,11 @@ details.eq > summary {
 .sweep-chart .btn {
   margin-top: 6px;
 }
+
+
+/* V-06 (B4): one global focus ring, >=3:1 against both backgrounds. */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+

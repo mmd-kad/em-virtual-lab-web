@@ -38,7 +38,7 @@ export default defineConfig({
     preloadStixFonts(),
     VitePWA({
       registerType: 'prompt',
-      includeAssets: ['icons/apple-touch-icon.png', 'fonts/Vazirmatn-wght.woff2'],
+      includeAssets: ['icons/apple-touch-icon.png'],
       manifest: {
         name: 'EM Virtual Lab',
         short_name: 'EM Lab',
@@ -60,7 +60,6 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,svg,webmanifest}'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/_headers/],
         cleanupOutdatedCaches: true,
       },
     }),
