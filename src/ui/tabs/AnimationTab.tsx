@@ -375,7 +375,7 @@ export function AnimationTab(): JSX.Element {
           emitAcc = 0;
           emitPhase(((anim.phase * 180) / Math.PI) % 360);
         }
-        if (acc >= 1 / 30) {
+        if (acc >= 1 / 60) {
           acc = 0;
           const chrome = drawFlag.current;
           drawFlag.current = false;
