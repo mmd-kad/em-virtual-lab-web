@@ -20,7 +20,7 @@ export function HelpSheet(props: { onClose: () => void }): JSX.Element {
         if (e.target === e.currentTarget) props.onClose();
       }}
     >
-      <div class="help-sheet" role="dialog" aria-modal="true" aria-labelledby="help-title" data-testid="help-sheet">
+      <div class="help-sheet" role="dialog" aria-modal="true" aria-labelledby="help-title" data-testid="help-sheet" tabIndex={0}>
         <div class="help-head">
           <h2 id="help-title">{S.help.title}</h2>
           <button

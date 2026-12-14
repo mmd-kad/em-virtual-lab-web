@@ -314,7 +314,7 @@ export function SweepTab(): JSX.Element {
         <summary>
           {S.sweep.valuesAtTheta} ({fixed(thetaNow, 1)}°)
         </summary>
-        <div class="table-scroll">
+        <div class="table-scroll" tabIndex={0} role="region" aria-label={S.a11y.tableRegion}>
           <table class="table">
             <tbody>
               {valuesTable(ni).map(([k, v]) => (

@@ -40,14 +40,33 @@ const ORDER: TabId[] = ['animation', 'media', 'standing', 'sweep', 'results'];
 
 export function BottomNav(): JSX.Element {
   const active = tab.value;
+  // Same ARIA tabs pattern as the top tab strip (A-02): roving tabindex,
+  // arrow/Home/End movement with automatic activation.
+  const onKey = (e: KeyboardEvent): void => {
+    const k = e.key;
+    if (k !== 'ArrowRight' && k !== 'ArrowLeft' && k !== 'Home' && k !== 'End') return;
+    e.preventDefault();
+    const idx = ORDER.indexOf(active);
+    let next = idx;
+    if (k === 'ArrowRight') next = (idx + 1) % ORDER.length;
+    if (k === 'ArrowLeft') next = (idx - 1 + ORDER.length) % ORDER.length;
+    if (k === 'Home') next = 0;
+    if (k === 'End') next = ORDER.length - 1;
+    tab.value = ORDER[next]!;
+    document.getElementById(`navtab-${ORDER[next]}`)?.focus();
+  };
   return (
-    <nav class="bottomnav" aria-label={S.shell.nav} data-testid="bottom-nav">
+    <nav class="bottomnav" role="tablist" aria-label={S.shell.nav} data-testid="bottom-nav" onKeyDown={onKey}>
       {ORDER.map((id) => (
         <button
           key={id}
           type="button"
           class={`navitem ${active === id ? 'is-active' : ''}`}
-          aria-current={active === id ? 'page' : undefined}
+          role="tab"
+          id={`navtab-${id}`}
+          aria-selected={active === id}
+          aria-controls="tabpanel"
+          tabIndex={active === id ? 0 : -1}
           data-testid={`nav-${id}`}
           onClick={() => {
             tab.value = id;

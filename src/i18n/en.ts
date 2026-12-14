@@ -87,6 +87,9 @@ export const S = {
   a11y: {
     mapLabel: '{field} map, {pol}, θi = {theta}°, {regime}, |Γ| = {gamma}',
     incidenceDegrees: 'Incidence angle in degrees',
+    skip: 'Skip to simulation',
+    liveSummary: 'θi = {theta}°, |Γ| = {gamma}, R = {r}',
+    tableRegion: 'Data table',
   },
 
   /** Help sheet (U2g): persistent ? button in the app bar, openable from any tab. */

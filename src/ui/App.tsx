@@ -13,11 +13,12 @@
  *    medium   : tabs + inline-end drawer (toggle), no nav
  *    expanded+: static control column on the left
  */
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { S } from '../i18n/en';
 import { useMedia } from '../lib/useMedia';
-import { anim, lastError, nudgePhase, playing, resetPhase, tab, togglePlay, type TabId } from '../state/store';
+import { anim, lastError, nudgePhase, playing, presetId, resetPhase, single, tab, togglePlay, type TabId } from '../state/store';
+import { fixed } from '../lib/format';
 import { AnimationTab } from './tabs/AnimationTab';
 import { MediaTab } from './tabs/MediaTab';
 import { ResultsTab } from './tabs/ResultsTab';
@@ -47,6 +48,62 @@ export function App(): JSX.Element {
    *  never resized while the sheet moves. */
   const [snap, setSnap] = useState<Snap>('peek');
   const [helpOpen, setHelpOpen] = useState(false);
+  const liveRef = useRef<HTMLDivElement>(null);
+
+  // Document title follows the active tab (A-04).
+  useEffect(() => {
+    document.title = `${S.tabs[active]} · ${S.appTitle}`;
+  }, [active]);
+
+  // Polite live announcements (A-06): debounced key results after parameter
+  // changes, and preset names when a preset is applied.
+  useEffect(() => {
+    let timer = 0;
+    let first = true;
+    const put = (txt: string): void => {
+      if (liveRef.current) liveRef.current.textContent = txt;
+    };
+    const off1 = single.subscribe((S0) => {
+      if (first) {
+        first = false;
+        return;
+      }
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (S0) {
+          put(
+            S.a11y.liveSummary
+              .replace('{theta}', fixed(S0.theta_i_deg, 1))
+              .replace('{gamma}', fixed(S0.absGamma, 2))
+              .replace('{r}', fixed(S0.R, 3)),
+          );
+        }
+      }, 700);
+    });
+    const off2 = presetId.subscribe((id) => {
+      if (id) put(S.presetChips[id]?.name ?? id);
+    });
+    return () => {
+      off1();
+      off2();
+      window.clearTimeout(timer);
+    };
+  }, []);
+
+  // ARIA tabs keyboard pattern (A-02): arrows move + activate, Home/End jump.
+  const onTabKey = (e: KeyboardEvent): void => {
+    const k = e.key;
+    if (k !== 'ArrowRight' && k !== 'ArrowLeft' && k !== 'Home' && k !== 'End') return;
+    e.preventDefault();
+    const idx = TABS.indexOf(active);
+    let next = idx;
+    if (k === 'ArrowRight') next = (idx + 1) % TABS.length;
+    if (k === 'ArrowLeft') next = (idx - 1 + TABS.length) % TABS.length;
+    if (k === 'Home') next = 0;
+    if (k === 'End') next = TABS.length - 1;
+    tab.value = TABS[next]!;
+    document.getElementById(`tab-${TABS[next]}`)?.focus();
+  };
   const [showStart, setShowStart] = useState(false);
 
   // First visit only (owner onboarding): show the start card, remember the
@@ -118,6 +175,9 @@ export function App(): JSX.Element {
 
   return (
     <div class="shell" data-testid="shell">
+      <a class="skip-link" href="#tabpanel">
+        {S.a11y.skip}
+      </a>
       <header class="appbar" data-testid="app-bar">
         <span class="brand-mark" aria-hidden="true">
           EM
@@ -147,7 +207,7 @@ export function App(): JSX.Element {
 
       <ResultStrip />
 
-      <nav class="tabs" role="tablist" aria-label={S.shell.nav}>
+      <nav class="tabs" role="tablist" aria-label={S.shell.nav} onKeyDown={onTabKey}>
         {TABS.map((id) => (
           <button
             key={id}
@@ -156,6 +216,7 @@ export function App(): JSX.Element {
             id={`tab-${id}`}
             data-testid={`tab-${id}`}
             aria-selected={active === id}
+            tabIndex={active === id ? 0 : -1}
             aria-controls="tabpanel"
             class={`tab ${active === id ? 'is-active' : ''}`}
             onClick={() => {
@@ -191,7 +252,7 @@ export function App(): JSX.Element {
             </button>
           </section>
         ) : null}
-        <div class="content" id="tabpanel" role="tabpanel" aria-labelledby={`tab-${active}`}>
+        <div class="content" id="tabpanel" role="tabpanel" tabIndex={0} aria-labelledby={`tab-${active}`}>
           {active === 'animation' ? <AnimationTab /> : null}
           {active === 'media' ? <MediaTab /> : null}
           {active === 'standing' ? <StandingTab /> : null}
@@ -208,7 +269,14 @@ export function App(): JSX.Element {
         aria-label={S.shell.controls}
       >
         <SheetChrome snap={snap} onCycle={cycleSnap} onDrag={dragSnap} />
-        <div class="controls-body" data-testid="controls" inert={asSheet && snap === 'peek' ? true : undefined}>
+        <div
+          class="controls-body"
+          data-testid="controls"
+          tabIndex={0}
+          role="region"
+          aria-label={S.shell.controls}
+          inert={asSheet && snap === 'peek' ? true : undefined}
+        >
           <Controls />
         </div>
       </aside>
@@ -221,6 +289,7 @@ export function App(): JSX.Element {
       />
 
       <BottomNav />
+      <div ref={liveRef} class="sr-only" aria-live="polite" aria-atomic="true" data-testid="live-region" />
       {helpOpen ? <HelpSheet onClose={() => setHelpOpen(false)} /> : null}
     </div>
   );

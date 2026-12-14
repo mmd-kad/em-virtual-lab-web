@@ -12,7 +12,7 @@ import { Rich } from './Rich';
 export function PresetChips(): JSX.Element {
   const active = presetId.value;
   return (
-    <div class="chips">
+    <div class="chips" tabIndex={0} role="region" aria-label={S.groups.presets}>
       <button
         type="button"
         class={`chip ${active === null ? 'is-active' : ''}`}
