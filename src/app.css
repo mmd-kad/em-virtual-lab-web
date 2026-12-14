@@ -25,6 +25,7 @@
   --radius: 10px;
   --radius-sm: 8px;
   --touch: 44px;
+  --nav-h: 52px;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
   color-scheme: dark;
 }
@@ -116,40 +117,12 @@ sub {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-.main {
-  display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
-  min-height: 0;
-  min-width: 0;
-  order: 1;
-}
 
-.sidebar {
-  order: 2;
-  background: var(--panel);
-  border-top: 1px solid var(--border);
-  padding: 12px 12px 20px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-  align-content: start;
-}
 
 /* the brand lives in the header on small screens */
-.sidebar .brand {
-  display: none;
-}
 
 /* --------------------------------------------------------------- top bar */
 
-.topbar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--border);
-  background: var(--panel);
-}
 
 .brand-mark {
   display: grid;
@@ -165,26 +138,8 @@ sub {
   flex: 0 0 auto;
 }
 
-.topbar-text {
-  min-width: 0;
-}
 
-.topbar-title {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.2;
-}
 
-.topbar-sub {
-  margin: 2px 0 0;
-  color: var(--muted);
-  font-size: 11.5px;
-  line-height: 1.3;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 /* ------------------------------------------------------------------ tabs */
 
@@ -298,6 +253,7 @@ sub {
 }
 
 .group-body {
+  min-width: 0;
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
@@ -1068,74 +1024,6 @@ sub {
   font-variant-numeric: tabular-nums;
 }
 
-/* ================================================================ ≥1024px */
-
-@media (min-width: 1024px) {
-  .app {
-    grid-template-columns: 320px minmax(0, 1fr);
-    grid-auto-rows: auto;
-    height: 100dvh;
-    overflow: hidden;
-  }
-
-  .sidebar {
-    grid-column: 1;
-    grid-row: 1;
-    order: 0;
-    border-top: none;
-    border-right: 1px solid var(--border);
-    padding: 14px 14px 24px;
-    overflow-y: auto;
-  }
-
-  .sidebar .brand {
-    display: flex;
-  }
-
-  .main {
-    grid-column: 2;
-    grid-row: 1;
-    order: 0;
-    height: 100dvh;
-    min-height: 0;
-  }
-
-  .topbar {
-    padding: 10px 14px;
-  }
-
-  .brand-mark {
-    display: none; /* the sidebar carries the brand on desktop */
-  }
-
-  .topbar-title {
-    font-size: 14px;
-    color: var(--muted);
-    font-weight: 500;
-  }
-
-  .media-pair {
-    grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr);
-  }
-
-  .stat-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .results-tab {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  }
-
-  .transport {
-    position: static;
-  }
-
-  .map-cell {
-    aspect-ratio: 4 / 3;
-    min-height: 0;
-  }
-}
-
 /* From tablet up the two canvases sit side by side on one row and the transport
    bar spans both columns underneath. Explicit grid areas are required: the bar
    sits between the two canvases in the DOM (phone order), so auto-placement
@@ -1199,32 +1087,9 @@ sub {
   }
 }
 
-@media (max-width: 1023px) and (min-width: 720px) {
-  .sidebar {
-    order: 0;
-    border-top: none;
-    border-bottom: 1px solid var(--border);
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: start;
-    padding: 10px 12px;
-  }
-
-  .main {
-    order: 1;
-  }
-
-  .sidebar .brand {
-    display: none;
-  }
-}
-
 /* ================================================================== <720px */
 
 @media (max-width: 719px) {
-  .sidebar {
-    border-top: 1px solid var(--border);
-  }
-
   .tabs::after {
     content: '';
     position: sticky;
@@ -1304,5 +1169,406 @@ sub {
   .chip,
   .tab {
     transition: none;
+  }
+}
+
+
+/* ==========================================================================
+   B1 adaptive shell.
+   Modes are measured on the shell container (.shell has container-type:
+   inline-size) and mirrored onto [data-mode] by App's ResizeObserver, so CSS and
+   behaviour never disagree. Layout: app bar -> result strip -> work area, with
+   the control surface as a static column (expanded/large), an inline-end drawer
+   (medium) or a bottom sheet above the bottom navigation (compact).
+   ========================================================================== */
+
+.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100dvh;
+  container-type: inline-size;
+  container-name: shell;
+}
+
+.appbar {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  padding-top: calc(8px + env(safe-area-inset-top));
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.appbar-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: min(20px, 5.2vw);
+  font-weight: 700;
+  line-height: 1.2;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.appbar .theme-toggle,
+.appbar .iconbtn {
+  margin-left: 0;
+}
+
+.appbar > :last-child {
+  margin-left: auto;
+}
+
+.iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch);
+  height: var(--touch);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel-alt);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.iconbtn.is-active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* result strip: always under the app bar, in every mode */
+.summary {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.summary.is-compact {
+  justify-content: space-between;
+  align-items: center;
+  gap: 2px 8px;
+  min-height: var(--touch);
+  padding: 4px 10px;
+  font-size: 12.5px;
+}
+
+.summary-item {
+  min-width: 0;
+}
+
+.summary-item > .label,
+.summary-item > b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.strip-more {
+  min-height: var(--touch);
+  align-self: stretch;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel-alt);
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tabs {
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
+
+.workarea {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  display: grid;
+  min-height: 0;
+  min-width: 0;
+}
+
+.controls-panel {
+  min-width: 0;
+  overflow-x: hidden;
+  grid-row: 4;
+  grid-column: 1;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  padding: 12px;
+  overflow-y: auto;
+  min-width: 0;
+}
+
+.controls-panel .controls-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ---- medium: inline-end drawer */
+.shell[data-mode='medium'] {
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+}
+
+.shell[data-mode='medium'] .controls-panel.is-drawer {
+  grid-column: 2;
+  grid-row: 4;
+  width: min(340px, 86vw);
+  border-right: none;
+  border-left: 1px solid var(--border);
+}
+
+.shell[data-mode='medium'] .controls-panel.is-drawer[data-open='false'] {
+  display: none;
+}
+
+/* ---- expanded / large: static control column */
+.shell[data-mode='expanded'],
+.shell[data-mode='large'] {
+  grid-template-columns: minmax(20rem, 24rem) minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.shell[data-mode='expanded'] .workarea,
+.shell[data-mode='large'] .workarea {
+  grid-column: 2;
+}
+
+.shell[data-mode='expanded'] .content,
+.shell[data-mode='large'] .content {
+  min-height: 0;
+}
+
+/* ---- compact: strip + map + nav, controls in a bottom sheet */
+.shell > * {
+  min-width: 0; /* a grid item's default min-width:auto kept the shell at 338px */
+}
+
+.shell[data-mode='compact'] {
+  grid-template-rows: auto auto minmax(0, 1fr);
+  padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+}
+
+.shell[data-mode='compact'] .workarea {
+  grid-row: 3;
+  padding-bottom: 104px; /* clears the sheet peek */
+}
+
+.shell[data-mode='compact'] .content {
+  overflow: visible;
+}
+
+.bottomnav {
+  min-height: var(--nav-h);
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--panel) 96%, transparent);
+  backdrop-filter: blur(6px);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.navitem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: var(--touch);
+  padding: 6px 2px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.navitem.is-active {
+  color: var(--accent);
+}
+
+.navitem .icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* ---- the control sheet */
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  max-height: 88dvh;
+  border-top: 1px solid var(--border);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--panel);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.32);
+}
+
+.sheet[data-snap='peek'] .sheet-body {
+  display: none;
+}
+
+.sheet[data-snap='half'] .sheet-body {
+  height: 42dvh;
+}
+
+.sheet[data-snap='full'] .sheet-body {
+  height: 78dvh;
+}
+
+.sheet-body {
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: 10px 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sheet-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: var(--touch); /* it is a control: 44px hit area, thin grabber inside */
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+
+.grabber {
+  width: 44px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+}
+
+.peek-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 8px;
+}
+
+.peek-theta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+.segmented button {
+  min-height: var(--touch);
+  min-width: 44px;
+  padding: 0 10px;
+  border: none;
+  background: var(--panel-alt);
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.segmented button.is-active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.peek-play {
+  flex: 0 0 auto;
+}
+
+.transport.is-panel {
+  position: static;
+  box-shadow: none;
+}
+
+/* compact field map gets the height the plan asks for (>=40% of the viewport) */
+.shell[data-mode='compact'] .map-cell {
+  aspect-ratio: auto;
+  height: max(40dvh, 240px);
+}
+
+/* ---- phone landscape: icon rail on the left, controls as a right drawer */
+@media (orientation: landscape) and (max-height: 500px) {
+  .shell[data-mode='compact'] .bottomnav {
+    top: calc(var(--touch) + 40px);
+    bottom: 0;
+    right: auto;
+    left: 0;
+    width: var(--touch);
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: minmax(0, 1fr);
+    border-top: none;
+    border-right: 1px solid var(--border);
+  }
+
+  .shell[data-mode='compact'] {
+    padding-bottom: 0;
+    padding-left: var(--touch);
+  }
+
+  .navitem span {
+    display: none;
+  }
+
+  .shell[data-mode='compact'] .workarea {
+    padding-bottom: 0;
+  }
+
+  .shell[data-mode='compact'] .sheet {
+    left: auto;
+    right: 0;
+    top: calc(var(--touch) + 40px);
+    bottom: 0;
+    width: min(300px, 60vw);
+    max-height: none;
+    border-radius: 0;
+    border-left: 1px solid var(--border);
+  }
+
+  .shell[data-mode='compact'] .sheet[data-snap='peek'] .sheet-body {
+    display: flex;
+    height: auto;
+  }
+
+  .shell[data-mode='compact'] .sheet-body {
+    height: auto;
+    flex: 1 1 auto;
+  }
+
+  .shell[data-mode='compact'] .sheet-handle {
+    display: none;
+  }
+
+  .shell[data-mode='compact'] .map-cell {
+    height: max(250px, 60dvh);
   }
 }

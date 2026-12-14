@@ -46,6 +46,24 @@ export const S = {
     pecNotApplicable: 'Not applicable for a perfect conductor.',
   },
 
+  /** Result strip (B1) */
+  strip: {
+    more: 'more',
+    less: 'less',
+  },
+
+  /** Adaptive shell (B1) */
+  shell: {
+    controls: 'Controls',
+    openControls: 'Show controls',
+    closeControls: 'Hide controls',
+    snapPeek: 'Expand controls',
+    snapHalf: 'Expand controls further',
+    snapFull: 'Collapse controls',
+    nav: 'Panels',
+    help: 'Help',
+  },
+
   /** Theme toggle labels (Phase 2 §5.2.1). */
   theme: {
     label: 'Theme',
@@ -193,6 +211,15 @@ export const S = {
     maxE: 'max |*E*|',
     maxH: 'max |*H*|',
   },
+
+  /** One-word regimes for the compact result strip (the long form overflows 320px). */
+  regimesShort: {
+    normal: 'normal',
+    oblique: 'oblique',
+    TIR: 'TIR',
+    lossy: 'lossy',
+    PEC: 'PEC',
+  } as Record<string, string>,
 
   regimes: {
     normal: 'normal incidence',

@@ -1,23 +1,25 @@
 /**
- * Application shell (Phase 1 §4.1).
+ * Application shell (B1 §4). One DOM, one control surface, four layout modes
+ * measured on the shell container (never on the UA):
  *
- * DOM order: header, tabs, content, summary, controls. On a phone the controls
- * (sidebar) are moved *after* the simulation with grid `order`, so the header,
- * the tabs, the E map and the transport bar are visible without scrolling; on
- * desktop the sidebar is the left column again.
+ *   compact  <600   app bar · result strip · field view · bottom nav · bottom sheet
+ *   medium   600-1023  app bar · strip · tabs · content + inline-end drawer
+ *   expanded 1024-1439 static control column on the left
+ *   large    >=1440    same, wider
  *
- * Keyboard (when focus is not in a form control): Space play/pause, ← → step the
- * phase, R reset it (§4.2).
+ * The result strip sits under the app bar in every mode (it replaced both the
+ * footer summary and the phone read-out — U4b). Keyboard: Space, arrows, R.
  */
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { S } from '../i18n/en';
-import { useMedia } from '../lib/useMedia';
 import {
   lastError,
+  modeFor,
   nudgePhase,
   requestRedraw,
   resetPhase,
+  shellMode,
   tab,
   togglePlay,
   type TabId,
@@ -27,30 +29,37 @@ import { MediaTab } from './tabs/MediaTab';
 import { ResultsTab } from './tabs/ResultsTab';
 import { StandingTab } from './tabs/StandingTab';
 import { SweepTab } from './tabs/SweepTab';
-import { Sidebar } from './Sidebar';
-import { SummaryBar } from './SummaryBar';
+import { Controls } from './Controls';
+import { ResultStrip } from './SummaryBar';
 import { ThemeToggle } from './ThemeToggle';
+import { BottomNav } from './BottomNav';
+import { BottomSheet } from './BottomSheet';
+import { IconSystem } from './icons';
 
 const TABS: TabId[] = ['animation', 'media', 'standing', 'sweep', 'results'];
 
 export function App(): JSX.Element {
+  const mode = shellMode.value;
   const active = tab.value;
   const err = lastError.value;
-  const narrow = useMedia('(max-width: 719px)');
   const shell = useRef<HTMLDivElement>(null);
+  const [drawerOpen, setDrawerOpen] = useState(true);
 
-  /**
-   * One observer for the shell: a canvas whose container changes size without a
-   * window resize (drawer, sheet, sidebar collapse) would otherwise keep a stale
-   * backing store (L-07). Redraw is coalesced through the existing tick.
-   */
+  /** One observer drives the mode signal and every canvas re-fit (L-07). */
   useEffect(() => {
     const el = shell.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
+    if (!el) return;
+    const apply = (): void => {
+      const next = modeFor(el.clientWidth, window.innerHeight);
+      if (next !== shellMode.value) shellMode.value = next;
+      requestRedraw();
+    };
+    apply();
+    if (typeof ResizeObserver === 'undefined') return;
     let raf = 0;
     const ro = new ResizeObserver(() => {
       cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => requestRedraw());
+      raf = requestAnimationFrame(apply);
     });
     ro.observe(el);
     return () => {
@@ -83,19 +92,34 @@ export function App(): JSX.Element {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  return (
-    <div class="app" ref={shell} data-testid="shell">
-      <main class="main">
-        <header class="topbar" data-testid="app-bar">
-          <span class="brand-mark">EM</span>
-          <div class="topbar-text">
-            <h1 class="topbar-title">{S.appTitle}</h1>
-            {narrow ? null : <p class="topbar-sub">{S.appSubtitle}</p>}
-          </div>
-          <ThemeToggle />
-        </header>
+  const compact = mode === 'compact';
 
-        <nav class="tabs" role="tablist" aria-label="Panels">
+  return (
+    <div class="shell" data-mode={mode} ref={shell} data-testid="shell">
+      <header class="appbar" data-testid="app-bar">
+        <span class="brand-mark" aria-hidden="true">
+          EM
+        </span>
+        <h1 class="appbar-title">{S.appTitle}</h1>
+        {mode === 'medium' ? (
+          <button
+            type="button"
+            class={`iconbtn ${drawerOpen ? 'is-active' : ''}`}
+            aria-label={drawerOpen ? S.shell.closeControls : S.shell.openControls}
+            aria-expanded={drawerOpen}
+            onClick={() => setDrawerOpen(!drawerOpen)}
+            data-testid="drawer-toggle"
+          >
+            <IconSystem />
+          </button>
+        ) : null}
+        <ThemeToggle />
+      </header>
+
+      <ResultStrip />
+
+      {!compact ? (
+        <nav class="tabs" role="tablist" aria-label={S.shell.nav}>
           {TABS.map((id) => (
             <button
               key={id}
@@ -110,17 +134,19 @@ export function App(): JSX.Element {
                 tab.value = id;
               }}
             >
-              {narrow ? S.tabsShort[id] : S.tabs[id]}
+              {S.tabs[id]}
             </button>
           ))}
         </nav>
+      ) : null}
 
-        {err ? (
-          <div class="banner" role="alert">
-            <b>{S.common.error}.</b> <span class="mono">{err}</span>
-          </div>
-        ) : null}
+      {err ? (
+        <div class="banner" role="alert">
+          <b>{S.common.error}.</b> <span class="mono">{err}</span>
+        </div>
+      ) : null}
 
+      <main class="workarea">
         <div class="content" id="tabpanel" role="tabpanel" aria-labelledby={`tab-${active}`}>
           {active === 'animation' ? <AnimationTab /> : null}
           {active === 'media' ? <MediaTab /> : null}
@@ -128,11 +154,23 @@ export function App(): JSX.Element {
           {active === 'sweep' ? <SweepTab /> : null}
           {active === 'results' ? <ResultsTab /> : null}
         </div>
-
-        <SummaryBar />
       </main>
 
-      <Sidebar />
+      {!compact ? (
+        <aside
+          class={`controls-panel ${mode === 'medium' ? 'is-drawer' : ''}`}
+          data-open={mode === 'medium' ? String(drawerOpen) : 'true'}
+          data-testid="controls-panel"
+          aria-label={S.shell.controls}
+        >
+          <Controls variant="sidebar" />
+        </aside>
+      ) : (
+        <>
+          <BottomSheet />
+          <BottomNav />
+        </>
+      )}
     </div>
   );
 }

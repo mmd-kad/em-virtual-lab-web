@@ -30,6 +30,7 @@ import {
   redrawTick,
   requestRedraw,
   setView,
+  shellMode,
   speed,
   type CompKey,
 } from '../../state/store';
@@ -225,7 +226,8 @@ export function AnimationTab(): JSX.Element {
           <div class="map-cell map-e" data-testid="field-map-e">
             <canvas ref={eCanvas} class="fieldmap" />
           </div>
-          <TransportBar stageRef={stage} />
+          {/* compact keeps Play in the sheet peek; the docked bar is for wider shells */}
+          {shellMode.value === 'compact' ? null : <TransportBar stageRef={stage} />}
           <div class="map-cell map-h" data-testid="field-map-h">
             <canvas ref={hCanvas} class="fieldmap" />
           </div>

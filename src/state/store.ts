@@ -40,6 +40,21 @@ export const speed = signal(1);
 export const eComp = signal<CompKey>('y');
 export const hComp = signal<CompKey>('x');
 export const plotMode = signal<'coef' | 'power'>('coef');
+/** Adaptive shell mode (B1): compact <600, medium 600-1023, expanded 1024-1439,
+ *  large >=1440 — measured on the shell container, never on the UA. */
+export type ShellMode = 'compact' | 'medium' | 'expanded' | 'large';
+export const shellMode = signal<ShellMode>('expanded');
+
+export function modeFor(width: number, height = 9999): ShellMode {
+  // A phone in landscape is wider than 600px but still needs the compact shell
+  // (plan §4: "landscape phones <500px height use a left rail").
+  if (height < 500 && width < 1024) return 'compact';
+  if (width < 600) return 'compact';
+  if (width < 1024) return 'medium';
+  if (width < 1440) return 'expanded';
+  return 'large';
+}
+
 /** Which preset is currently applied; null means "Custom" (Phase 1 §4.4).
  *  The default parameter set is preset p1 (air -> glass, normal incidence). */
 export const presetId = signal<string | null>('p1');

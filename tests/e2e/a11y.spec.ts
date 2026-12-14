@@ -13,6 +13,7 @@ const CASES = [
   { width: 390, height: 844, mobile: true, label: 'phone' },
   { width: 1440, height: 900, mobile: false, label: 'desktop' },
 ];
+const TAB = '.tab, .navitem';
 const THEMES = ['dark', 'light'] as const;
 
 for (const c of CASES) {
@@ -23,11 +24,11 @@ for (const c of CASES) {
       test(`no serious accessibility violations (${c.label}, ${theme})`, async ({ page }) => {
         await page.addInitScript((t) => window.localStorage.setItem('emlab.theme', t), theme);
         await page.goto('/');
-        await page.locator('.tab').first().waitFor();
+        await page.locator(TAB).first().waitFor();
         await page.addScriptTag({ path: AXE_PATH });
 
         for (let i = 0; i < 5; i++) {
-          await page.locator('.tab').nth(i).click();
+          await page.locator(TAB).nth(i).click();
           await page.waitForTimeout(250);
           const results = await page.evaluate(async () => {
             // @ts-expect-error axe is injected at runtime

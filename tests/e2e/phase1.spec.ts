@@ -8,6 +8,8 @@
  */
 import { expect, test } from '@playwright/test';
 
+const TAB = '.tab, .navitem';
+
 const WIDTHS = [
   { name: '390x844', width: 390, height: 844, mobile: true },
   { name: '834x1112', width: 834, height: 1112, mobile: true },
@@ -21,7 +23,7 @@ for (const vp of WIDTHS) {
 
     test('no horizontal scroll', async ({ page }) => {
       await page.goto('/');
-      await page.locator('.tab').first().waitFor();
+      await page.locator(TAB).first().waitFor();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow).toBeLessThanOrEqual(1);
     });
@@ -40,10 +42,17 @@ for (const vp of WIDTHS) {
       }
     });
 
-    test('transport lives with the canvases, not in the sidebar', async ({ page }) => {
+    test('transport lives with the canvases (wide) or in the sheet (compact)', async ({ page }) => {
       await page.goto('/');
-      await expect(page.locator('.anim-stage .transport')).toHaveCount(1);
-      await expect(page.locator('.sidebar .transport')).toHaveCount(0);
+      await page.locator('.map-e').waitFor();
+      if (vp.width < 600) {
+        // compact: the docked bar is gone; Play sits in the sheet peek
+        await expect(page.locator('.anim-stage .transport')).toHaveCount(0);
+        await expect(page.locator('.sheet .peek-play')).toHaveCount(1);
+      } else {
+        await expect(page.locator('.anim-stage .transport')).toHaveCount(1);
+        await expect(page.locator('.sheet')).toHaveCount(0);
+      }
     });
   });
 }
@@ -51,10 +60,10 @@ for (const vp of WIDTHS) {
 test.describe('phone above the fold', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-  test('header, tabs, E canvas and Play are visible without scrolling', async ({ page }) => {
+  test('header, result strip, E canvas and Play are visible without scrolling', async ({ page }) => {
     await page.goto('/');
-    await page.locator('.tab').first().waitFor();
-    for (const sel of ['.topbar', '.tabs', '.map-e', '.transport .tbtn.primary']) {
+    await page.locator('.map-e').waitFor();
+    for (const sel of ['.appbar', '.summary', '.map-e', '.peek-play']) {
       const box = await page.locator(sel).first().boundingBox();
       expect(box, `${sel} missing`).not.toBeNull();
       expect(box!.y + box!.height, `${sel} below the fold`).toBeLessThanOrEqual(844);
@@ -63,10 +72,9 @@ test.describe('phone above the fold', () => {
 
   test('touch targets are at least 44px tall', async ({ page }) => {
     await page.goto('/');
-    await page.locator('.tab').first().waitFor();
-    await page.locator('.tab').first().click();
+    await page.locator('.map-e').waitFor();
     const heights = await page.evaluate(() => {
-      const sel = '.btn, .tab, .tbtn, .chip, .toggle, .group-collapsible > .group-title';
+      const sel = '.btn, .tab, .tbtn, .chip, .toggle, .navitem, .segmented button, .strip-more, .sheet-handle';
       return [...document.querySelectorAll<HTMLElement>(sel)]
         .filter((el) => el.offsetParent !== null)
         .map((el) => ({ tag: el.className, h: el.getBoundingClientRect().height }));
@@ -75,11 +83,13 @@ test.describe('phone above the fold', () => {
     for (const t of heights) expect(t.h, `${t.tag} is ${t.h}px`).toBeGreaterThanOrEqual(43.5);
   });
 
-  test('sidebar controls come after the simulation', async ({ page }) => {
+  test('controls come after the simulation in the DOM', async ({ page }) => {
     await page.goto('/');
-    await page.locator('.tab').first().waitFor();
-    const mainY = (await page.locator('.main').boundingBox())!.y;
-    const sideY = (await page.locator('.sidebar').boundingBox())!.y;
-    expect(sideY).toBeGreaterThan(mainY);
+    await page.locator('.map-e').waitFor();
+    const order = await page.evaluate(() => {
+      const nodes = Array.from(document.querySelectorAll('.workarea, .sheet, .controls-panel, .bottomnav'));
+      return nodes.map((n) => n.className.split(' ')[0]);
+    });
+    expect(order[0]).toBe('workarea');
   });
 });

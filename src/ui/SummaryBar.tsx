@@ -6,9 +6,10 @@
  *    special angles that the bottom row does not repeat.
  */
 import type { JSX } from 'preact';
+import { useState } from 'preact/hooks';
 import { cxTxt, freq, length, sci, sig } from '../lib/format';
 import { S } from '../i18n/en';
-import { presetId, single, standing } from '../state/store';
+import { presetId, shellMode, single, standing } from '../state/store';
 import { Rich } from './Rich';
 
 /** a + bi, and just "a" when the imaginary part is numerically zero. */
@@ -28,6 +29,65 @@ function Item(props: { label: string; value: string; hint?: string; key2?: boole
         <Rich text={props.value} />
       </b>
     </span>
+  );
+}
+
+export interface SummaryItem {
+  label: string;
+  value: string;
+  hint?: string;
+  key?: boolean;
+}
+
+/** The numbers the result strip shows, in one place. */
+export function summaryItems(): SummaryItem[] {
+  const S0 = single.value;
+  const W = standing.value;
+  if (!S0) return [{ label: S.status.regime, value: S.status.invalid }];
+  const thetaT = S0.is_PEC ? '—' : S0.is_TIR ? 'evanescent' : `${sig(S0.theta_t_deg, 4)}°`;
+  const swr = W ? (Number.isFinite(W.swr) ? sig(W.swr, 4) : Number.isNaN(W.swr) ? 'n/a' : '∞') : '—';
+  return [
+    { label: S.status.regime, value: S.regimesShort[S0.regime] ?? S.regimes[S0.regime] },
+    { label: S.status.freq, value: freq(S0.P.f_Hz) },
+    { label: S.status.lambda0, value: length(S0.lambda0) },
+    { label: S.status.thetaT, value: thetaT, hint: 'refraction angle' },
+    { label: S.status.gamma, value: cxShort(S0.Gamma.re, S0.Gamma.im), key: true },
+    { label: S.status.tau, value: cxShort(S0.tau.re, S0.tau.im), key: true },
+    { label: '*R*', value: sig(S0.R, 4), key: true },
+    { label: '*T*', value: sig(S0.T, 4), key: true },
+    { label: S.status.swr, value: swr },
+  ];
+}
+
+/**
+ * Result strip (B1): visible in every shell mode. On a phone it is a compact
+ * strip of three values plus a "more" toggle — the messy phone summary is gone
+ * (U4b); on wider shells it is the full single row of the summary row.
+ */
+export function ResultStrip(): JSX.Element {
+  const mode = shellMode.value;
+  const [open, setOpen] = useState(false);
+  const items = summaryItems();
+  const compact = mode === 'compact';
+  const shown = compact && !open ? items.filter((i) => i.key).slice(0, 3) : items;
+
+  return (
+    <footer class={`summary mono ${compact ? 'is-compact' : ''}`} data-testid="result-strip">
+      {shown.map((it) => (
+        <Item key={it.label} label={it.label} value={it.value} hint={it.hint} key2={it.key} />
+      ))}
+      {compact ? (
+        <button
+          type="button"
+          class="strip-more"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          title={open ? S.strip.less : S.strip.more}
+        >
+          {open ? S.strip.less : S.strip.more}
+        </button>
+      ) : null}
+    </footer>
   );
 }
 

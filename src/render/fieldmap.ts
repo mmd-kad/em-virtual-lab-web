@@ -15,7 +15,7 @@ import type { FieldCache } from '../core/fields';
 import type { CompKey } from '../state/store';
 import { fit } from './plot';
 import { FONT_SMALL, T } from './theme';
-import { drawRich } from './rich';
+import { drawRich, drawRichText, parseRich, richTextWidth } from './rich';
 import { sci } from '../lib/format';
 
 export interface MapSource {
@@ -193,7 +193,7 @@ export function drawMap(canvas: HTMLCanvasElement, src: MapSource, phase: number
   ctx.font = FONT_SMALL;
   const cbw = 10;
   const cbLabelW = Math.max(...cbLabels.map((l) => ctx.measureText(l).width));
-  const m = { l: 54, r: Math.ceil(cbw + cbLabelW + 20), t: 26, b: 30 };
+  const m = { l: 54, r: Math.ceil(cbw + cbLabelW * 1.12 + 24), t: 26, b: 30 };
   const pw = Math.max(10, w - m.l - m.r);
   const ph = Math.max(10, h - m.t - m.b);
 
@@ -264,19 +264,21 @@ export function drawMap(canvas: HTMLCanvasElement, src: MapSource, phase: number
 
   // ---- medium labels on a dark pill so they stay readable over red/orange bands
   const pill = (text: string, top: boolean): void => {
-    ctx.font = FONT_SMALL;
-    const tw = ctx.measureText(text).width;
+    const size = 11;
+    const tw = richTextWidth(ctx, text, { size, color: T.text });
     const boxW = tw + 10;
-    const boxH = 15;
+    const boxH = 16;
     const bx = m.l + 5;
     const by = top ? m.t + 4 : m.t + ph - boxH - 4;
     ctx.fillStyle = T.plate;
     rr(ctx, bx, by, boxW, boxH, 3);
     ctx.fill();
-    ctx.fillStyle = T.text;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, bx + 5, by + boxH / 2 + 0.5);
+    // rich, or the `*z*` markup would be printed literally (seen in a phone shot)
+    drawRichText(ctx, parseRich(text), bx + 5, by + boxH / 2, {
+      size,
+      color: T.text,
+      baseline: 'middle',
+    });
   };
   pill('medium 1  (*z* < 0)', true);
   pill('medium 2  (*z* > 0)', false);

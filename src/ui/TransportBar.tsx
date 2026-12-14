@@ -24,7 +24,7 @@ import { IconExitFullscreen, IconFullscreen, IconPause, IconPlay, IconReset } fr
 
 const SPEEDS = [0.25, 0.5, 1, 2];
 
-export function TransportBar(props: { stageRef: { current: HTMLElement | null } }): JSX.Element {
+export function TransportBar(props: { stageRef?: { current: HTMLElement | null }; variant?: 'docked' | 'panel' }): JSX.Element {
   const input = useRef<HTMLInputElement>(null);
   const value = useRef<HTMLSpanElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
@@ -47,14 +47,14 @@ export function TransportBar(props: { stageRef: { current: HTMLElement | null } 
   }, []);
 
   const toggleFullscreen = (): void => {
-    const el = props.stageRef.current;
+    const el = props.stageRef?.current;
     if (!el) return;
     if (document.fullscreenElement) void document.exitFullscreen();
     else void el.requestFullscreen?.().catch(() => undefined);
   };
 
   return (
-    <div class="transport" role="toolbar" aria-label="Animation transport" data-testid="transport">
+    <div class={`transport ${props.variant === 'panel' ? 'is-panel' : ''}`} role="toolbar" aria-label="Animation transport" data-testid="transport">
       <button
         type="button"
         class={`tbtn primary ${playing.value ? 'is-active' : ''}`}
@@ -112,7 +112,7 @@ export function TransportBar(props: { stageRef: { current: HTMLElement | null } 
         ))}
       </div>
 
-      {canFullscreen ? (
+      {canFullscreen && props.variant !== 'panel' ? (
         <button
           type="button"
           class="tbtn"
