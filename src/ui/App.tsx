@@ -26,7 +26,7 @@ import { SweepTab } from './tabs/SweepTab';
 import { Controls } from './Controls';
 import { ResultStrip } from './SummaryBar';
 import { ThemeToggle } from './ThemeToggle';
-import { BottomNav } from './BottomNav';
+import { BottomNav, ICONS } from './BottomNav';
 import { SheetChrome, SNAP_ORDER, type Snap } from './SheetChrome';
 import { IconSystem } from './icons';
 
@@ -37,7 +37,11 @@ export function App(): JSX.Element {
   const err = lastError.value;
   /** True while the controls panel is acting as the bottom sheet (behaviour only). */
   const asSheet = useMedia('(max-width: 599px)');
-  const [drawerOpen, setDrawerOpen] = useState(true);
+  const [drawerOpen, setDrawerOpen] = useState(
+    () =>
+      typeof window === 'undefined' ||
+      window.matchMedia('(min-width: 720px) and (min-height: 500px)').matches,
+  );
   /** Sheet snap: behaviour only — the panel is already positioned, so the map is
    *  never resized while the sheet moves. */
   const [snap, setSnap] = useState<Snap>('peek');
@@ -62,6 +66,9 @@ export function App(): JSX.Element {
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
         nudgePhase(5);
+      } else if (e.key === 'Escape' && window.matchMedia('(max-width: 1023px)').matches) {
+        e.preventDefault();
+        setDrawerOpen(false);
       } else if (e.key === 'r' || e.key === 'R') {
         e.preventDefault();
         resetPhase();
@@ -108,6 +115,9 @@ export function App(): JSX.Element {
               tab.value = id;
             }}
           >
+            <span class="tab-icon" aria-hidden="true">
+              {ICONS[id]}
+            </span>
             <span class="label-long">{S.tabs[id]}</span>
             <span class="label-short">{S.tabsShort[id]}</span>
           </button>
@@ -142,6 +152,13 @@ export function App(): JSX.Element {
           <Controls />
         </div>
       </aside>
+      <button
+        type="button"
+        class="drawer-scrim"
+        aria-label={S.shell.closeControls}
+        data-testid="drawer-scrim"
+        onClick={() => setDrawerOpen(false)}
+      />
 
       <BottomNav />
     </div>

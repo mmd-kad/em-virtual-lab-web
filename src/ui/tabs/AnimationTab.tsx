@@ -207,10 +207,10 @@ export function AnimationTab(): JSX.Element {
         </Field>
 
         <div class="row wrap gap-sm">
-          <Field label={S.animation.eMap}>
+          <Field label={<Rich text={S.animation.eMap} />}>
             <Select value={eC} options={compOptions(eCompOptions.value, 'E')} onChange={(v) => (eComp.value = v as CompKey)} />
           </Field>
-          <Field label={S.animation.hMap}>
+          <Field label={<Rich text={S.animation.hMap} />}>
             <Select value={hC} options={compOptions(hCompOptions.value, 'H')} onChange={(v) => (hComp.value = v as CompKey)} />
           </Field>
           <Field label={<Rich text={S.animation.window} />}>

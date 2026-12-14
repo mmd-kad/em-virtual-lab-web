@@ -7,7 +7,7 @@ import type { JSX } from 'preact';
 import { S } from '../i18n/en';
 import { tab, type TabId } from '../state/store';
 
-const ICONS: Record<TabId, JSX.Element> = {
+export const ICONS: Record<TabId, JSX.Element> = {
   animation: (
     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M3 12c3-6 6 6 9 0s6-6 9 0" />
