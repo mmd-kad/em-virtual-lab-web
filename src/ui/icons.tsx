@@ -104,3 +104,12 @@ export function IconHelp(): JSX.Element {
     </svg>
   );
 }
+
+export function IconInstall(): JSX.Element {
+  return (
+    <svg class="icon" {...box}>
+      <path d="M12 3v10m0 0l-4-4m4 4l4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M4 16v3.2c0 .9.7 1.8 1.8 1.8h12.4c1.1 0 1.8-.9 1.8-1.8V16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}

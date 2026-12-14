@@ -20,19 +20,38 @@ import { useMedia } from '../lib/useMedia';
 import { anim, lastError, nudgePhase, playing, presetId, resetPhase, single, tab, togglePlay, type TabId } from '../state/store';
 import { fixed } from '../lib/format';
 import { AnimationTab } from './tabs/AnimationTab';
-import { MediaTab } from './tabs/MediaTab';
-import { ResultsTab } from './tabs/ResultsTab';
-import { StandingTab } from './tabs/StandingTab';
-import { SweepTab } from './tabs/SweepTab';
+
+type LazyTab = () => JSX.Element;
+
+/** Load a tab chunk only when first activated (B6, P-01 budget). */
+function useLazyTab(load: () => Promise<Record<string, unknown>>, key: string, enabled: boolean): LazyTab | null {
+  const [Comp, setComp] = useState<LazyTab | null>(null);
+  useEffect(() => {
+    if (!enabled || Comp) return;
+    let dead = false;
+    void load().then((m) => {
+      if (!dead) setComp(() => m[key] as LazyTab);
+    });
+    return () => {
+      dead = true;
+    };
+  }, [enabled, Comp, load]);
+  return Comp;
+}
 import { Controls } from './Controls';
 import { ResultStrip } from './SummaryBar';
 import { ThemeToggle } from './ThemeToggle';
 import { BottomNav, ICONS } from './BottomNav';
 import { SheetChrome, SNAP_ORDER, type Snap } from './SheetChrome';
-import { IconHelp, IconSystem } from './icons';
+import { IconHelp, IconInstall, IconSystem } from './icons';
 import { HelpSheet } from './HelpSheet';
 
 const TABS: TabId[] = ['animation', 'media', 'standing', 'sweep', 'results'];
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: string }>;
+}
 
 export function App(): JSX.Element {
   const active = tab.value;
@@ -47,12 +66,32 @@ export function App(): JSX.Element {
   /** Sheet snap: behaviour only — the panel is already positioned, so the map is
    *  never resized while the sheet moves. */
   const [snap, setSnap] = useState<Snap>('peek');
+  const MediaTab = useLazyTab(() => import('./tabs/MediaTab'), 'MediaTab', active === 'media');
+  const StandingTab = useLazyTab(() => import('./tabs/StandingTab'), 'StandingTab', active === 'standing');
+  const SweepTab = useLazyTab(() => import('./tabs/SweepTab'), 'SweepTab', active === 'sweep');
+  const ResultsTab = useLazyTab(() => import('./tabs/ResultsTab'), 'ResultsTab', active === 'results');
   const [helpOpen, setHelpOpen] = useState(false);
+  const [installEvt, setInstallEvt] = useState<BeforeInstallPromptEvent | null>(null);
+
+  // PWA install prompt (B6): shown only when the browser offers it.
+  useEffect(() => {
+    const onBip = (e: Event): void => {
+      e.preventDefault();
+      setInstallEvt(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener('beforeinstallprompt', onBip);
+    return () => window.removeEventListener('beforeinstallprompt', onBip);
+  }, []);
   const liveRef = useRef<HTMLDivElement>(null);
 
   // Document title follows the active tab (A-04).
   useEffect(() => {
     document.title = `${S.tabs[active]} · ${S.appTitle}`;
+    try {
+      window.localStorage.setItem('emlab.lastTab', active);
+    } catch {
+      /* storage unavailable */
+    }
   }, [active]);
 
   // Polite live announcements (A-06): debounced key results after parameter
@@ -193,6 +232,20 @@ export function App(): JSX.Element {
         >
           <IconSystem />
         </button>
+        {installEvt ? (
+          <button
+            type="button"
+            class="iconbtn"
+            aria-label={S.pwa.install}
+            data-testid="install-button"
+            onClick={() => {
+              const p = installEvt.prompt();
+              void p.then(() => installEvt.userChoice).then(() => setInstallEvt(null));
+            }}
+          >
+            <IconInstall />
+          </button>
+        ) : null}
         <button
           type="button"
           class="iconbtn"
@@ -254,10 +307,10 @@ export function App(): JSX.Element {
         ) : null}
         <div class="content" id="tabpanel" role="tabpanel" tabIndex={0} aria-labelledby={`tab-${active}`}>
           {active === 'animation' ? <AnimationTab /> : null}
-          {active === 'media' ? <MediaTab /> : null}
-          {active === 'standing' ? <StandingTab /> : null}
-          {active === 'sweep' ? <SweepTab /> : null}
-          {active === 'results' ? <ResultsTab /> : null}
+          {active === 'media' ? (MediaTab ? <MediaTab /> : <p class="hint">{S.common.loading}</p>) : null}
+          {active === 'standing' ? (StandingTab ? <StandingTab /> : <p class="hint">{S.common.loading}</p>) : null}
+          {active === 'sweep' ? (SweepTab ? <SweepTab /> : <p class="hint">{S.common.loading}</p>) : null}
+          {active === 'results' ? (ResultsTab ? <ResultsTab /> : <p class="hint">{S.common.loading}</p>) : null}
         </div>
       </main>
 

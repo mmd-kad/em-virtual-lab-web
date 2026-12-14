@@ -31,6 +31,7 @@ export const S = {
     play: 'Play',
     pause: 'Pause',
     reset: 'Reset to defaults',
+    loading: 'Loading…',
     swap: 'Swap media 1 ⇄ 2',
     normalIncidence: 'Normal incidence',
     goBrewster: 'Go to Brewster',
@@ -74,6 +75,15 @@ export const S = {
     keys: 'Space: play/pause · ← →: phase ±5° · R: reset φ',
     custom: 'Custom',
     customTag: 'edited by hand',
+  },
+
+  /** PWA prompts (B6). */
+  pwa: {
+    updateAvailable: 'New version available',
+    reload: 'Reload',
+    ready: 'Ready to work offline',
+    dismiss: 'Dismiss',
+    install: 'Install app',
   },
 
   /** Numeric field affordances (B2): steppers and inline validation. */
@@ -256,6 +266,8 @@ export const S = {
     csv: 'CSV',
     equation: 'Equation',
     quantity: 'Quantity',
+    loading: 'Loading formulas…',
+    formulasUnavailable: 'Formulas unavailable offline — reconnect to load them.',
     value: 'Value',
     copy: 'Copy the report',
     copied: 'Copied',

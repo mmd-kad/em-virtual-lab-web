@@ -12,6 +12,7 @@
 import { render } from 'preact';
 import { registerSW } from 'virtual:pwa-register';
 import { App } from './ui/App';
+import { S } from './i18n/en';
 import { applyTheme, watchSystemTheme } from './state/theme';
 import { requestRedraw } from './state/store';
 import './app.css';
@@ -27,6 +28,50 @@ if (host) render(<App />, host);
 // First paint may have used the fallback serif: repaint the canvases once STIX is in.
 void document.fonts?.ready.then(() => requestRedraw());
 
-// Offline shell. The app has no server-side state, so an immediate registration
-// is all that is needed; the prompt UI is intentionally omitted.
-registerSW({ immediate: true });
+// Offline shell + update prompt (B6): a waiting service worker surfaces a
+// toast with Reload; first install shows a one-time offline-ready note.
+let swToastTimer = 0;
+function showSwToast(kind: 'update' | 'ready'): void {
+  document.querySelector('.sw-toast')?.remove();
+  const el = document.createElement('div');
+  el.className = 'sw-toast';
+  el.setAttribute('role', 'alert');
+  el.setAttribute('data-testid', 'sw-toast');
+  const msg = document.createElement('span');
+  msg.textContent = kind === 'update' ? S.pwa.updateAvailable : S.pwa.ready;
+  el.append(msg);
+  if (kind === 'update') {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn primary';
+    b.textContent = S.pwa.reload;
+    b.addEventListener('click', () => {
+      void updateSW(true);
+    });
+    el.append(b);
+  }
+  const x = document.createElement('button');
+  x.type = 'button';
+  x.className = 'iconbtn';
+  x.setAttribute('aria-label', S.pwa.dismiss);
+  x.textContent = '×';
+  x.addEventListener('click', () => el.remove());
+  el.append(x);
+  document.body.append(el);
+  window.clearTimeout(swToastTimer);
+  if (kind === 'ready') swToastTimer = window.setTimeout(() => el.remove(), 6000);
+}
+
+let updateSW: (reloadPage?: boolean) => Promise<void> = async () => {};
+updateSW = registerSW({
+  immediate: true,
+  onNeedRefresh: () => showSwToast('update'),
+  onOfflineReady: () => showSwToast('ready'),
+});
+
+// Manual re-show hook (support/testing): dispatch
+//   window.dispatchEvent(new CustomEvent('emlab:sw-toast', { detail: 'ready' }))
+window.addEventListener('emlab:sw-toast', (e) => {
+  const d = (e as CustomEvent<string>).detail;
+  showSwToast(d === 'ready' ? 'ready' : 'update');
+});

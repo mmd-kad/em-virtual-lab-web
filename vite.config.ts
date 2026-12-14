@@ -59,6 +59,10 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,svg,webmanifest}'],
+        // KaTeX ships ~60 font files in three formats; precaching them all
+        // would add ~1 MB offline baggage for a rarely-opened tab. The JS/CSS
+        // still precache; formulas fall back to serif offline (B6 audit).
+        globIgnores: ['**/KaTeX_*.woff2', '**/KaTeX_*.woff', '**/KaTeX_*.ttf'],
         navigateFallback: '/index.html',
         cleanupOutdatedCaches: true,
       },
@@ -67,10 +71,6 @@ export default defineConfig({
   build: {
     target: 'es2022',
     assetsInlineLimit: 2048,
-    rollupOptions: {
-      output: {
-        manualChunks: (id) => (id.includes('/katex/') ? 'katex' : undefined),
-      },
-    },
+    // No manualChunks: KaTeX is a dynamic import (ResultsTab) and splits itself.
   },
 });

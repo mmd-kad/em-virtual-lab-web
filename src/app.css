@@ -2474,3 +2474,29 @@ details.eq > summary {
     scroll-behavior: auto !important;
   }
 }
+
+
+/* B6: service-worker toast (update available / ready offline). */
+.sw-toast {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 10px 14px;
+  box-shadow: var(--shadow-2);
+  max-width: min(92vw, 480px);
+}
+
+@media (min-width: 600px) {
+  .sw-toast {
+    bottom: 16px;
+  }
+}

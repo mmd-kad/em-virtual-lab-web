@@ -34,7 +34,17 @@ export const lastError = signal<string | null>(null);
 /** Bumped on every setParams attempt, accepted or not, so form fields can
  *  re-sync their text after a rejected value (see NumField). */
 export const revision = signal(0);
-export const tab = signal<TabId>('animation');
+const savedTab = ((): TabId => {
+  try {
+    const v = window.localStorage.getItem('emlab.lastTab');
+    if (v === 'animation' || v === 'media' || v === 'standing' || v === 'sweep' || v === 'results') return v;
+  } catch {
+    /* storage unavailable: default tab */
+  }
+  return 'animation';
+})();
+
+export const tab = signal<TabId>(savedTab);
 export const playing = signal(false);
 export const speed = signal(1);
 export const eComp = signal<CompKey>('y');

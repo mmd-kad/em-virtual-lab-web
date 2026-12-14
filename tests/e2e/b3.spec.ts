@@ -210,7 +210,7 @@ test('every canvas has role=img and an aria-label', async ({ page }) => {
   expect(await check('.fieldmap-anim')).toBe(2);
   for (const i of [2, 3]) {
     await page.locator('.tab:visible, .navitem:visible').nth(i).click();
-    await page.waitForTimeout(450);
+    await page.locator('.content canvas.plot').first().waitFor({ timeout: 15000 });
     expect(await check('canvas.plot'), `tab ${i}`).toBeGreaterThanOrEqual(1);
   }
 });

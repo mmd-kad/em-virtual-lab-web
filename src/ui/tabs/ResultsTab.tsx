@@ -7,8 +7,6 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
-import katex from 'katex';
-import 'katex/dist/katex.min.css';
 import { buildReport } from '../../lib/report';
 import { THEORY } from '../../lib/theory';
 import { cxTxt, eng, fixed, g6, phaseTxt } from '../../lib/format';
@@ -50,14 +48,33 @@ export function ResultsTab(): JSX.Element {
 
   const lines = useMemo(() => (S0 ? buildReport(S0, W) : []), [S0, W]);
 
-  const html = useMemo(
-    () =>
-      THEORY.map((eq) => ({
-        note: eq.note ?? '',
-        html: katex.renderToString(eq.tex, { displayMode: true, throwOnError: false, strict: 'ignore' }),
-      })),
-    [],
-  );
+  // KaTeX loads lazily on first visit to this tab (B6, P-01): it used to be
+  // modulepreloaded on every page load (~85 KB gzip) although most sessions
+  // never open Results.
+  const [html, setHtml] = useState<Array<{ note: string; html: string }> | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  useEffect(() => {
+    let dead = false;
+    void Promise.all([import('katex'), import('katex/dist/katex.min.css')])
+      .then(([mod]) => {
+        type KatexApi = { renderToString: (tex: string, opts?: Record<string, unknown>) => string };
+        const katex = (((mod as { default?: unknown }).default ?? mod) as KatexApi);
+        const rendered = THEORY.map((eq) => ({
+          note: eq.note ?? '',
+          html: katex.renderToString(eq.tex, { displayMode: true, throwOnError: false, strict: 'ignore' }),
+        }));
+        if (!dead) setHtml(rendered);
+      })
+      .catch(() => {
+        if (!dead) {
+          setLoadFailed(true);
+          setHtml([]);
+        }
+      });
+    return () => {
+      dead = true;
+    };
+  }, []);
 
   if (!S0) {
     return (
@@ -226,8 +243,10 @@ export function ResultsTab(): JSX.Element {
         <p class="hint mono" data-testid="theory-live">
           {liveLine}
         </p>
+        {html === null ? <p class="hint">{S.results.loading}</p> : null}
+        {loadFailed ? <p class="hint">{S.results.formulasUnavailable}</p> : null}
         <div class="theory">
-          {html.map((eq, i) => (
+          {(html ?? []).map((eq, i) => (
             <details class="eq" key={i} open={i === 0}>
               <summary>{eq.note || `${S.results.equation} ${i + 1}`}</summary>
               <div class="eq-body" dangerouslySetInnerHTML={{ __html: eq.html }} />
