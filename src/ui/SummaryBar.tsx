@@ -46,7 +46,7 @@ export function summaryItems(): SummaryItem[] {
   const S0 = single.value;
   const W = standing.value;
   if (!S0) return [{ label: S.status.regime, value: S.status.invalid, compact: true }];
-  const thetaT = S0.is_PEC ? '—' : S0.is_TIR ? 'evanescent' : `${sig(S0.theta_t_deg, 4)}°`;
+  const thetaT = S0.is_PEC ? '—' : S0.is_TIR ? S.status.evanescent : `${sig(S0.theta_t_deg, 4)}°`;
   const swr = W ? (Number.isFinite(W.swr) ? sig(W.swr, 4) : Number.isNaN(W.swr) ? 'n/a' : '∞') : '—';
   return [
     { label: S.status.regime, value: S.regimesShort?.[S0.regime] ?? S.regimes[S0.regime], compact: true },

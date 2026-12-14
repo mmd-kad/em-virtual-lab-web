@@ -2063,3 +2063,168 @@ sub {
     transition: none;
   }
 }
+
+
+/* ==========================================================================
+   B2 — numeric fields (steppers + inline validation), coarse-pointer text
+   size, help sheet, start card.
+   ========================================================================== */
+
+.numfield {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+}
+
+.numfield-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.numfield .input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.stepper {
+  flex: 0 0 auto;
+  width: 40px;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel-alt);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.stepper:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--warn);
+}
+
+.field-hint.is-error {
+  color: var(--warn);
+}
+
+/* C-02: on touch screens inputs are at least 16px so iOS does not zoom. */
+@media (pointer: coarse) {
+  .input,
+  select.input {
+    font-size: max(16px, 1rem);
+  }
+}
+
+button,
+input,
+select,
+[role='tab'] {
+  touch-action: manipulation;
+}
+
+.workarea {
+  position: relative;
+}
+
+.help-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(4, 8, 16, 0.5);
+  display: grid;
+  place-items: center;
+  padding: 12px;
+}
+
+.help-sheet {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  width: 100%;
+  max-width: 560px;
+  max-height: 88dvh;
+  overflow: auto;
+  padding: 16px 20px 20px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+
+.help-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.help-head h2 {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.help-sheet h3 {
+  margin: 16px 0 6px;
+  font-size: 0.95rem;
+}
+
+.help-sheet p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.help-sheet ul {
+  margin: 0;
+  padding-inline-start: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  line-height: 1.45;
+}
+
+.start-card {
+  position: absolute;
+  top: 8px;
+  inset-inline-start: 8px;
+  z-index: 25;
+  max-width: min(340px, calc(100% - 16px));
+  background: var(--panel);
+  border: 1px solid var(--accent-dim);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+.start-card h2 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.start-card ol {
+  margin: 0 0 10px;
+  padding-inline-start: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.chip-lesson {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+/* Segmented controls in form fields take the field width (mode/polarization). */
+.field .segmented {
+  width: 100%;
+}
+
+.field .segmented button {
+  flex: 1 1 0;
+}

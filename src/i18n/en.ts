@@ -73,6 +73,45 @@ export const S = {
     exitFullscreen: 'Exit full screen',
     keys: 'Space: play/pause · ← →: phase ±5° · R: reset φ',
     custom: 'Custom',
+    customTag: 'edited by hand',
+  },
+
+  /** Numeric field affordances (B2): steppers and inline validation. */
+  fields: {
+    invalid: 'Enter a valid number.',
+    decrease: 'Decrease value',
+    increase: 'Increase value',
+  },
+
+  /** Accessible names that carry units (A-01). */
+  a11y: {
+    incidenceDegrees: 'Incidence angle in degrees',
+  },
+
+  /** Help sheet (U2g): persistent ? button in the app bar, openable from any tab. */
+  help: {
+    button: 'Help',
+    title: 'Help',
+    close: 'Close help',
+    whatTitle: 'What this is',
+    what: 'A plane wave from medium 1 strikes the flat interface at z = 0 and splits into a reflected and a transmitted wave. The maps show the total E and H fields of the three waves, and the strip above them reports the Fresnel coefficients Γ, τ, R, T and the standing-wave ratio. Change the materials, frequency, polarization and incidence angle to watch Brewster incidence, total internal reflection and lossy media at work.',
+    featuresTitle: 'Features & shortcuts',
+    features: [
+      'Preset chips load classic cases: Brewster, total reflection, PEC, lossy FR-4, sea water.',
+      'Space plays or pauses; ←/→ step the phase by 5°; R resets the phase to 0.',
+      'The media tab edits ε, μ and σ of both half-spaces and lists the derived n, η, λ and α.',
+      'Slide θᵢ, or jump straight there with Normal incidence, Go to Brewster and Go to critical angle.',
+      'The header toggle switches the light, system and dark palettes for screen and plots alike.',
+    ],
+  },
+
+  /** First-visit onboarding card (owner): three steps, dismissible, shown once. */
+  start: {
+    title: 'Start here',
+    step1: 'Pick a preset in the controls (Air → Glass is a good start).',
+    step2: 'Move the incidence angle θᵢ and watch Γ and θt react.',
+    step3: 'Press Play to animate the waves in time.',
+    dismiss: 'Got it',
   },
 
   /** Live side panel (≥1280px) */
@@ -95,6 +134,8 @@ export const S = {
     modeDielectric: 'Dielectric half-space',
     modePec: 'Perfect conductor (PEC)',
     pol: 'Polarization',
+    polTeShort: 'TE',
+    polTmShort: 'TM',
     polTE: 'Horizontal (TE, perpendicular)',
     polTM: 'Vertical (TM, parallel)',
     freq: 'Frequency *f*',
@@ -106,6 +147,7 @@ export const S = {
   },
 
   media: {
+    propagation: 'Propagation constants',
     title1: 'Medium 1   (incident side, z < 0)',
     title2: 'Medium 2   (transmitted side, z > 0)',
     eps: '*ε*_{r}',
@@ -118,6 +160,7 @@ export const S = {
   },
 
   animation: {
+    advanced: 'Advanced',
     waves: 'Waves',
     incident: 'Incident',
     reflected: 'Reflected',
@@ -181,6 +224,7 @@ export const S = {
   },
 
   status: {
+    evanescent: 'evanescent',
     regime: 'regime',
     gamma: '*Γ*',
     tau: '*τ*',
@@ -253,17 +297,17 @@ export const S = {
 
   /** Chip labels for the preset picker: short name + one-line tag (§4.4). */
   presetChips: {
-    p1: { name: 'Air → Glass', tag: 'normal incidence' },
-    p2: { name: 'Air → Glass', tag: '45° · TE' },
-    p3: { name: 'Air → Glass', tag: 'Brewster · TM' },
-    p4: { name: 'Glass → Air', tag: '60° · total reflection' },
-    p5: { name: 'PEC', tag: 'normal incidence' },
-    p6: { name: 'PEC', tag: '45° · TE' },
-    p7: { name: 'PEC', tag: '45° · TM' },
-    p8: { name: 'Air → FR-4', tag: 'lossy · *σ* = 0.02 S/m' },
-    p9: { name: 'Air → Sea water', tag: 'lossy · *ε*_{r} = 81' },
-    p10: { name: 'Air → Ferrite', tag: 'magnetic · *μ*_{r} = 4' },
-  } as Record<string, { name: string; tag: string }>,
+    p1: { name: 'Air → Glass', tag: 'normal incidence', lesson: 'Partial reflection: Γ = (n₂−n₁)/(n₂+n₁)' },
+    p2: { name: 'Air → Glass', tag: '45° · TE', lesson: 'From 0° the reflected wave grows with θᵢ' },
+    p3: { name: 'Air → Glass', tag: 'Brewster · TM', lesson: 'At Brewster angle the TM reflection vanishes' },
+    p4: { name: 'Glass → Air', tag: '60° · total reflection', lesson: 'Above θc only an evanescent tail crosses' },
+    p5: { name: 'PEC', tag: 'normal incidence', lesson: 'PEC reflects everything: Γ = −1' },
+    p6: { name: 'PEC', tag: '45° · TE', lesson: 'PEC at 45°: standing wave, nothing transmits' },
+    p7: { name: 'PEC', tag: '45° · TM', lesson: 'PEC at 45° TM: still total reflection' },
+    p8: { name: 'Air → FR-4', tag: 'lossy · *σ* = 0.02 S/m', lesson: 'Lossy FR-4 absorbs and phase-shifts the wave' },
+    p9: { name: 'Air → Sea water', tag: 'lossy · *ε*_{r} = 81', lesson: 'Sea water: high εr with strong absorption' },
+    p10: { name: 'Air → Ferrite', tag: 'magnetic · *μ*_{r} = 4', lesson: 'Magnetic medium: η drops, TE Brewster appears' },
+  } as Record<string, { name: string; tag: string; lesson: string }>,
 
   /** Preset names, copied from the MATLAB app's presetNames list. */
   presets: {

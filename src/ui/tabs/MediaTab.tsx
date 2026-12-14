@@ -7,12 +7,15 @@ import type { JSX } from 'preact';
 import { MATERIALS } from '../../core/materials';
 import { cxTxt, eng, fixed, g6 } from '../../lib/format';
 import { S } from '../../i18n/en';
+import { useState } from 'preact/hooks';
 import { applyMaterial, params, setMedia, single, swapMedia } from '../../state/store';
 import { Button, Card, Field, NumField, Select, Stat } from '../widgets';
 import { Rich } from '../Rich';
 import { IconSwap } from '../icons';
 
 export function MediaTab(): JSX.Element {
+  const [sigmaUnit, setSigmaUnit] = useState<'S/m' | 'mS/m'>('S/m');
+  const sigScale = sigmaUnit === 'S/m' ? 1 : 1000;
   const P = params.value;
   const S0 = single.value;
   const pec = P.mode === 'pec';
@@ -22,13 +25,16 @@ export function MediaTab(): JSX.Element {
       <div class="media-pair">
         <Card title={S.media.title1}>
           <Field label={<Rich text={S.media.eps} />}>
-            <NumField value={P.eps1} onCommit={(v) => setMedia(1, { eps: v })} min={1e-6} max={1e4} />
+            <NumField value={P.eps1} onCommit={(v) => setMedia(1, { eps: v })} min={1e-6} max={1e4} stepMode="log" />
           </Field>
           <Field label={<Rich text={S.media.mu} />}>
-            <NumField value={P.mu1} onCommit={(v) => setMedia(1, { mu: v })} min={1e-6} max={1e4} />
+            <NumField value={P.mu1} onCommit={(v) => setMedia(1, { mu: v })} min={1e-6} max={1e4} stepMode="log" />
           </Field>
           <Field label={S.media.sigma}>
-            <NumField value={P.sigma1} onCommit={(v) => setMedia(1, { sigma: v })} min={0} max={1e9} />
+            <div class="row">
+              <NumField value={P.sigma1 * sigScale} onCommit={(v) => setMedia(1, { sigma: v / sigScale })} min={0} max={1e9 * sigScale} stepMode="log" logBase={sigmaUnit === 'S/m' ? 0.001 : 1} />
+              <Select value={sigmaUnit} ariaLabel={S.media.sigma} options={[{ value: 'S/m', label: 'S/m' }, { value: 'mS/m', label: 'mS/m' }]} onChange={(v) => setSigmaUnit(v)} />
+            </div>
           </Field>
         </Card>
 
@@ -38,13 +44,16 @@ export function MediaTab(): JSX.Element {
 
         <Card title={S.media.title2}>
           <Field label={<Rich text={S.media.eps} />}>
-            <NumField value={P.eps2} disabled={pec} onCommit={(v) => setMedia(2, { eps: v })} min={1e-6} max={1e4} />
+            <NumField value={P.eps2} disabled={pec} onCommit={(v) => setMedia(2, { eps: v })} min={1e-6} max={1e4} stepMode="log" />
           </Field>
           <Field label={<Rich text={S.media.mu} />}>
-            <NumField value={P.mu2} disabled={pec} onCommit={(v) => setMedia(2, { mu: v })} min={1e-6} max={1e4} />
+            <NumField value={P.mu2} disabled={pec} onCommit={(v) => setMedia(2, { mu: v })} min={1e-6} max={1e4} stepMode="log" />
           </Field>
           <Field label={S.media.sigma}>
-            <NumField value={P.sigma2} disabled={pec} onCommit={(v) => setMedia(2, { sigma: v })} min={0} max={1e9} />
+            <div class="row">
+              <NumField value={P.sigma2 * sigScale} disabled={pec} onCommit={(v) => setMedia(2, { sigma: v / sigScale })} min={0} max={1e9 * sigScale} stepMode="log" logBase={sigmaUnit === 'S/m' ? 0.001 : 1} />
+              <Select value={sigmaUnit} ariaLabel={S.media.sigma} options={[{ value: 'S/m', label: 'S/m' }, { value: 'mS/m', label: 'mS/m' }]} onChange={(v) => setSigmaUnit(v)} />
+            </div>
           </Field>
         </Card>
       </div>
@@ -98,7 +107,7 @@ export function MediaTab(): JSX.Element {
         </div>
       ) : null}
 
-      <Card title="Propagation constants">
+      <Card title={S.media.propagation}>
         {S0 ? (
           <div class="stat-grid four">
             <Stat label="*k*_{0} [rad/m]" value={g6(S0.k0)} />

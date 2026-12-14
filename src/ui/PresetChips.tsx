@@ -23,7 +23,7 @@ export function PresetChips(): JSX.Element {
         aria-current={active === null}
       >
         <b>{S.transport.custom}</b>
-        <span class="chip-tag">edited by hand</span>
+        <span class="chip-tag">{S.transport.customTag}</span>
       </button>
       {PRESETS.map((p) => {
         const chip = S.presetChips[p.id];
@@ -39,6 +39,9 @@ export function PresetChips(): JSX.Element {
             <b>{chip?.name ?? p.id}</b>
             <span class="chip-tag">
               <Rich text={chip?.tag ?? ''} />
+            </span>
+            <span class="chip-lesson">
+              <Rich text={chip?.lesson ?? ''} />
             </span>
           </button>
         );

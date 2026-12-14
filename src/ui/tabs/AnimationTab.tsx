@@ -35,6 +35,7 @@ import {
 } from '../../state/store';
 import { useResizeRedraw } from '../../lib/useResizeRedraw';
 import { Field, NumField, Select, Toggle } from '../widgets';
+import { Group } from '../Group';
 import { Rich } from '../Rich';
 import { TransportBar } from '../TransportBar';
 import { LivePanel } from '../SummaryBar';
@@ -195,18 +196,19 @@ export function AnimationTab(): JSX.Element {
               checked={P.view.show_transmitted}
               onChange={(v) => setView({ show_transmitted: v })}
             />
-            <Toggle
-              label={S.animation.quiver}
-              checked={P.view.quiver}
-              onChange={(v) => {
-                setView({ quiver: v });
-                requestRedraw();
-              }}
-            />
           </div>
         </Field>
 
+        <Group title={S.animation.advanced} collapsible defaultOpen={false}>
         <div class="row wrap gap-sm">
+          <Toggle
+            label={S.animation.quiver}
+            checked={P.view.quiver}
+            onChange={(v) => {
+              setView({ quiver: v });
+              requestRedraw();
+            }}
+          />
           <Field label={<Rich text={S.animation.eMap} />}>
             <Select value={eC} options={compOptions(eCompOptions.value, 'E')} onChange={(v) => (eComp.value = v as CompKey)} />
           </Field>
@@ -224,6 +226,7 @@ export function AnimationTab(): JSX.Element {
             />
           </Field>
         </div>
+        </Group>
       </div>
 
       <div class="anim-body">

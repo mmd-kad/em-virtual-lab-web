@@ -27,11 +27,20 @@ import { Group } from './Group';
 import { PresetChips } from './PresetChips';
 import { Rich } from './Rich';
 
+const FREQ_UNITS = [
+  { value: 'Hz', scale: 1 },
+  { value: 'kHz', scale: 1e3 },
+  { value: 'MHz', scale: 1e6 },
+  { value: 'GHz', scale: 1e9 },
+  { value: 'THz', scale: 1e12 },
+] as const;
+
 export function Controls(): JSX.Element {
   const P = params.value;
   const S0 = solution.value.S;
-  const [unit, setUnit] = useState<'GHz' | 'MHz'>('GHz');
-  const scale = unit === 'GHz' ? 1e9 : 1e6;
+  const [unit, setUnit] = useState<(typeof FREQ_UNITS)[number]['value']>('GHz');
+  const scale = FREQ_UNITS.find((u) => u.value === unit)?.scale ?? 1e9;
+  const [explainSpecial, setExplainSpecial] = useState(false);
 
   const brewsterOk = !!S0 && Number.isFinite(S0.theta_B_deg);
   const criticalOk = !!S0 && Number.isFinite(S0.theta_c_deg) && S0.mode !== 'pec';
@@ -40,37 +49,34 @@ export function Controls(): JSX.Element {
     <div class="controls-inner">
       <Group title={S.groups.source} collapsible={false}>
         <Field label={S.controls.mode}>
-          <Select
-            value={P.mode}
-            options={[
-              { value: 'dielectric', label: S.controls.modeDielectric },
-              { value: 'pec', label: S.controls.modePec },
-            ]}
-            onChange={(v) => setMode(v)}
-          />
+          <div class="segmented" role="group" aria-label={S.controls.mode}>
+            <button type="button" class={P.mode === 'dielectric' ? 'is-active' : ''} aria-pressed={P.mode === 'dielectric'} onClick={() => setMode('dielectric')}>
+              {S.controls.modeDielectric}
+            </button>
+            <button type="button" class={P.mode === 'pec' ? 'is-active' : ''} aria-pressed={P.mode === 'pec'} onClick={() => setMode('pec')}>
+              {S.controls.modePec}
+            </button>
+          </div>
         </Field>
 
         <Field label={S.controls.pol} class="field-pol">
-          <Select
-            value={P.pol}
-            options={[
-              { value: 'TE', label: S.controls.polTE },
-              { value: 'TM', label: S.controls.polTM },
-            ]}
-            onChange={(v) => setPol(v)}
-          />
+          <div class="segmented" role="group" aria-label={S.controls.pol}>
+            <button type="button" class={P.pol === 'TE' ? 'is-active' : ''} aria-pressed={P.pol === 'TE'} onClick={() => setPol('TE')}>
+              {S.controls.polTeShort}
+            </button>
+            <button type="button" class={P.pol === 'TM' ? 'is-active' : ''} aria-pressed={P.pol === 'TM'} onClick={() => setPol('TM')}>
+              {S.controls.polTmShort}
+            </button>
+          </div>
         </Field>
 
         <Field label={<Rich text={S.controls.freq} />}>
           <div class="row">
-            <NumField value={P.f_Hz / scale} onCommit={(v) => setFrequency(v * scale)} width="100%" />
+            <NumField value={P.f_Hz / scale} onCommit={(v) => setFrequency(v * scale)} width="100%" min={1e6 / scale} max={1e11 / scale} stepMode="log" />
             <Select
               value={unit}
               ariaLabel={S.controls.freqUnit}
-              options={[
-                { value: 'GHz', label: 'GHz' },
-                { value: 'MHz', label: 'MHz' },
-              ]}
+              options={FREQ_UNITS.map((u) => ({ value: u.value, label: u.value }))}
               onChange={(v) => setUnit(v)}
             />
           </div>
@@ -93,13 +99,14 @@ export function Controls(): JSX.Element {
             min={0}
             max={89.9}
             onCommit={(v) => setTheta(Math.min(89.9, Math.max(0, v)))}
+            step={1}
             suffix="°"
           />
         </Field>
         <div class="field-theta-slider">
           <Slider
             label={<Rich text={S.controls.thetaShort} />}
-            ariaLabel="Incidence angle in degrees"
+            ariaLabel={S.a11y.incidenceDegrees}
             min={0}
             max={89.9}
             step={0.1}
@@ -112,21 +119,27 @@ export function Controls(): JSX.Element {
           <Button label={S.common.normalIncidence} onClick={gotoNormal} kind="ghost" />
           <Button
             label={S.common.goBrewster}
-            onClick={gotoBrewster}
+            onClick={() => {
+              if (brewsterOk) gotoBrewster();
+              else setExplainSpecial(true);
+            }}
             kind="ghost"
-            disabled={!brewsterOk}
+            ariaDescribedBy={!brewsterOk ? 'special-angle-reason' : undefined}
             title={brewsterOk && S0 ? `theta_B = ${S0.theta_B_deg.toFixed(3)}° [${S0.theta_B_src}]` : S.common.noBrewster}
           />
           <Button
             label={S.common.goCritical}
-            onClick={gotoCritical}
+            onClick={() => {
+              if (criticalOk) gotoCritical();
+              else setExplainSpecial(true);
+            }}
             kind="ghost"
-            disabled={!criticalOk}
+            ariaDescribedBy={!criticalOk ? 'special-angle-reason' : undefined}
             title={criticalOk && S0 ? `theta_c = ${S0.theta_c_deg.toFixed(3)}°` : S.common.noCritical}
           />
         </div>
         {!brewsterOk || !criticalOk ? (
-          <p class="btn-reason">
+          <p class="btn-reason" id="special-angle-reason" data-testid="special-angle-reason" data-explained={explainSpecial ? 'true' : undefined}>
             {P.mode === 'pec'
               ? S.common.pecNotApplicable
               : `${!brewsterOk ? S.common.noBrewster : ''}${!brewsterOk && !criticalOk ? ' ' : ''}${!criticalOk ? S.common.noCritical : ''}`}

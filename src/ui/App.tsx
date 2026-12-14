@@ -17,7 +17,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { S } from '../i18n/en';
 import { useMedia } from '../lib/useMedia';
-import { lastError, nudgePhase, resetPhase, tab, togglePlay, type TabId } from '../state/store';
+import { lastError, nudgePhase, playing, resetPhase, tab, togglePlay, type TabId } from '../state/store';
 import { AnimationTab } from './tabs/AnimationTab';
 import { MediaTab } from './tabs/MediaTab';
 import { ResultsTab } from './tabs/ResultsTab';
@@ -28,7 +28,8 @@ import { ResultStrip } from './SummaryBar';
 import { ThemeToggle } from './ThemeToggle';
 import { BottomNav, ICONS } from './BottomNav';
 import { SheetChrome, SNAP_ORDER, type Snap } from './SheetChrome';
-import { IconSystem } from './icons';
+import { IconHelp, IconSystem } from './icons';
+import { HelpSheet } from './HelpSheet';
 
 const TABS: TabId[] = ['animation', 'media', 'standing', 'sweep', 'results'];
 
@@ -45,6 +46,40 @@ export function App(): JSX.Element {
   /** Sheet snap: behaviour only — the panel is already positioned, so the map is
    *  never resized while the sheet moves. */
   const [snap, setSnap] = useState<Snap>('peek');
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [showStart, setShowStart] = useState(false);
+
+  // First visit only (owner onboarding): show the start card, remember the
+  // visit, and autoplay the animation unless the user prefers reduced motion.
+  useEffect(() => {
+    let visited = true;
+    try {
+      visited = !!window.localStorage.getItem('emlab.hasVisited');
+    } catch {
+      visited = true;
+    }
+    if (visited) return;
+    try {
+      window.localStorage.setItem('emlab.hasVisited', '1');
+    } catch {
+      /* storage unavailable: still show the card for this session */
+    }
+    setShowStart(true);
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) playing.value = true;
+  }, []);
+
+  // Escape closes the help sheet first (it is modal), then the drawer (below).
+  useEffect(() => {
+    if (!helpOpen) return;
+    const onEsc = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setHelpOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [helpOpen]);
   const cycleSnap = (): void => setSnap(SNAP_ORDER[(SNAP_ORDER.indexOf(snap) + 1) % SNAP_ORDER.length]!);
   const dragSnap = (dy: number): void => {
     if (dy > 40) setSnap(snap === 'full' ? 'half' : 'peek');
@@ -95,6 +130,15 @@ export function App(): JSX.Element {
         >
           <IconSystem />
         </button>
+        <button
+          type="button"
+          class="iconbtn"
+          aria-label={S.help.button}
+          data-testid="help-button"
+          onClick={() => setHelpOpen(true)}
+        >
+          <IconHelp />
+        </button>
         <ThemeToggle />
       </header>
 
@@ -131,6 +175,19 @@ export function App(): JSX.Element {
       ) : null}
 
       <main class="workarea">
+        {showStart ? (
+          <section class="start-card" aria-label={S.start.title} data-testid="start-card">
+            <h2>{S.start.title}</h2>
+            <ol>
+              <li>{S.start.step1}</li>
+              <li>{S.start.step2}</li>
+              <li>{S.start.step3}</li>
+            </ol>
+            <button type="button" class="btn primary" onClick={() => setShowStart(false)} data-testid="start-dismiss">
+              {S.start.dismiss}
+            </button>
+          </section>
+        ) : null}
         <div class="content" id="tabpanel" role="tabpanel" aria-labelledby={`tab-${active}`}>
           {active === 'animation' ? <AnimationTab /> : null}
           {active === 'media' ? <MediaTab /> : null}
@@ -161,6 +218,7 @@ export function App(): JSX.Element {
       />
 
       <BottomNav />
+      {helpOpen ? <HelpSheet onClose={() => setHelpOpen(false)} /> : null}
     </div>
   );
 }

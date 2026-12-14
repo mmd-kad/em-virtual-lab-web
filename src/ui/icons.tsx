@@ -88,3 +88,19 @@ export function IconSystem(): JSX.Element {
     </svg>
   );
 }
+
+export function IconHelp(): JSX.Element {
+  return (
+    <svg class="icon" {...box}>
+      <circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <path
+        d="M9.7 9.3c.3-1.3 1.2-2.1 2.3-2.1 1.4 0 2.4.9 2.4 2.1 0 1.7-2.2 1.9-2.2 3.2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <circle cx="12.2" cy="16.9" r="1.15" fill="currentColor" />
+    </svg>
+  );
+}

@@ -77,8 +77,11 @@ test('keyboard open keeps the slider and Play reachable', async ({ page }) => {
     expect(b, `${sel} not reachable with the keyboard open`).not.toBeNull();
     expect(b!.y + b!.height, `${sel} hidden behind the keyboard`).toBeLessThanOrEqual(430 + 1);
   }
+  // first-visit autoplay (B2) means the initial state is playing; the click
+  // must flip the toggle either way
+  const before = await page.locator('.peek-play').getAttribute('aria-label');
   await page.locator('.peek-play').click();
-  await expect(page.locator('.peek-play')).toHaveAttribute('aria-label', /pause/i);
+  await expect(page.locator('.peek-play')).not.toHaveAttribute('aria-label', before ?? '');
 });
 
 test('rotation keeps the layout valid', async ({ page }) => {

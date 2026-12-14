@@ -48,7 +48,7 @@ export function SheetChrome(props: { snap: Snap; onCycle: () => void; onDrag: (d
         <div class="peek-theta">
           <Slider
             label={<Rich text={S.controls.thetaShort} />}
-            ariaLabel="Incidence angle in degrees"
+            ariaLabel={S.a11y.incidenceDegrees}
             min={0}
             max={89.9}
             step={0.1}

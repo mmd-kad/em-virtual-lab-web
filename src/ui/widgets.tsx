@@ -3,9 +3,11 @@
  * text state so the user can type "1e-3" or "-" without the store rejecting a
  * half-finished value, and commits on Enter or blur.
  */
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren, JSX } from 'preact';
 import { revision } from '../state/store';
+import { S } from '../i18n/en';
+import { Rich } from './Rich';
 
 export function Card(props: { title?: string; children: ComponentChildren; class?: string }): JSX.Element {
   return (
@@ -61,7 +63,12 @@ export function NumField(props: {
   label?: string;
   value: number;
   onCommit: (v: number) => void;
+  /** Linear step for the steppers and arrow keys; default derived from the value. */
   step?: number;
+  /** 'log': steppers multiply/divide by 1.25 (ε, μ, σ, f). */
+  stepMode?: 'linear' | 'log';
+  /** Display-unit value a log stepper lands on when stepping up from 0 (σ). */
+  logBase?: number;
   min?: number;
   max?: number;
   suffix?: string;
@@ -69,54 +76,144 @@ export function NumField(props: {
   width?: string;
 }): JSX.Element {
   const ref = useRef<HTMLInputElement>(null);
+  const hintId = useId();
   const [text, setText] = useState(fmtText(props.value));
-  // Re-sync from the store when the value changes OR when a write was rejected
-  // (the field would otherwise keep showing the invalid text the user typed).
-  // The DOM value is written directly as well: Preact skips a controlled input
-  // whose value prop did not change, so a rejected edit would survive otherwise.
+  const [error, setError] = useState<string | null>(null);
+
+  // The user's text is kept while editing AND while it is flagged invalid:
+  // nothing silently reverts to the stored value (C-04). External store
+  // changes re-sync only a clean, blurred field — a rejected edit survives
+  // until the user corrects it.
   useEffect(() => {
-    const v = fmtText(props.value);
+    if (error !== null) return;
     if (document.activeElement === ref.current) return;
+    const v = fmtText(props.value);
     setText(v);
     if (ref.current) ref.current.value = v;
-  }, [props.value, revision.value]);
+  }, [props.value, revision.value, error]);
+
+  const parse = (raw: string): number => {
+    const s = raw.trim();
+    // decimal comma on some layouts; "1e7" stays accepted via Number()
+    return Number(s.includes(',') && !s.includes('.') ? s.replace(',', '.') : s);
+  };
+
+  const rangeText =
+    props.min !== undefined && props.max !== undefined
+      ? fmtText(props.min) + ' – ' + fmtText(props.max) + (props.suffix ? ' ' + props.suffix : '')
+      : props.min !== undefined
+        ? '≥ ' + fmtText(props.min) + (props.suffix ? ' ' + props.suffix : '')
+        : props.max !== undefined
+          ? '≤ ' + fmtText(props.max) + (props.suffix ? ' ' + props.suffix : '')
+          : null;
+
+  const validate = (v: number): string | null => {
+    if (!Number.isFinite(v)) return S.fields.invalid + (rangeText ? ' (' + rangeText + ')' : '');
+    if (props.min !== undefined && v < props.min) return S.fields.invalid + (rangeText ? ' (' + rangeText + ')' : '');
+    if (props.max !== undefined && v > props.max) return S.fields.invalid + (rangeText ? ' (' + rangeText + ')' : '');
+    return null;
+  };
+
+  const hintText = error ?? rangeText;
+
   const commit = (): void => {
-    const v = Number(text.trim());
-    if (!Number.isFinite(v)) {
-      setText(fmtText(props.value));
+    const v = parse(text);
+    const err = validate(v);
+    if (err) {
+      setError(err); // keep the typed text; the store is untouched
       return;
     }
+    setError(null);
     props.onCommit(v);
+    setText(fmtText(v));
   };
+
+  const currentBase = (): number => {
+    const parsed = parse(text);
+    return Number.isFinite(parsed) && validate(parsed) === null ? parsed : props.value;
+  };
+
+  const stepBy = (dir: 1 | -1): void => {
+    const base = currentBase();
+    let next: number;
+    if (props.stepMode === 'log') {
+      const factor = 1.25;
+      const fromZero = props.logBase ?? 1;
+      if (dir > 0) next = base <= 0 ? fromZero : base * factor;
+      else next = base <= fromZero ? (props.min ?? 0) : base / factor;
+    } else {
+      const step = props.step ?? Math.max(Math.abs(base) * 0.05, 1e-6);
+      next = base + dir * step;
+    }
+    if (props.min !== undefined) next = Math.max(next, props.min);
+    if (props.max !== undefined) next = Math.min(next, props.max);
+    if (!Number.isFinite(next)) return;
+    setError(null);
+    props.onCommit(next);
+    setText(fmtText(next));
+  };
+
+  const baseNow = currentBase();
+  const minusDisabled = props.min !== undefined && baseNow <= props.min;
+  const plusDisabled = props.max !== undefined && baseNow >= props.max;
+
   return (
     <span class="numfield" style={props.width ? { flexBasis: props.width } : undefined}>
       {props.label ? <span class="field-label">{props.label}</span> : null}
-      <input
-        ref={ref}
-        class="input mono"
-        type="text"
-        inputMode="decimal"
-        value={text}
-        disabled={props.disabled}
-        onInput={(e) => setText((e.currentTarget as HTMLInputElement).value)}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          const key = (e as KeyboardEvent).key;
-          if (key === 'Enter') {
-            commit();
-            (e.currentTarget as HTMLInputElement).blur();
-          }
-          if (key === 'ArrowUp' || key === 'ArrowDown') {
-            const step = props.step ?? Math.max(Math.abs(props.value) * 0.01, 1e-6);
-            const next = props.value + (key === 'ArrowUp' ? step : -step);
-            if (props.min !== undefined && next < props.min) return;
-            if (props.max !== undefined && next > props.max) return;
-            e.preventDefault();
-            props.onCommit(next);
-          }
-        }}
-      />
-      {props.suffix ? <span class="suffix">{props.suffix}</span> : null}
+      <span class="numfield-row">
+        <button
+          type="button"
+          class="stepper"
+          aria-label={S.fields.decrease}
+          tabIndex={-1}
+          disabled={props.disabled || minusDisabled}
+          onClick={() => stepBy(-1)}
+        >
+          −
+        </button>
+        <input
+          ref={ref}
+          class="input mono"
+          type="text"
+          inputMode="decimal"
+          value={text}
+          disabled={props.disabled}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={hintText ? hintId : undefined}
+          onInput={(e) => {
+            const raw = (e.currentTarget as HTMLInputElement).value;
+            setText(raw);
+            if (error !== null && validate(parse(raw)) === null) setError(null);
+          }}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            const key = (e as KeyboardEvent).key;
+            if (key === 'Enter') {
+              commit();
+              (e.currentTarget as HTMLInputElement).blur();
+            } else if (key === 'ArrowUp' || key === 'ArrowDown') {
+              e.preventDefault();
+              stepBy(key === 'ArrowUp' ? 1 : -1);
+            }
+          }}
+        />
+        {props.suffix ? <span class="suffix">{props.suffix}</span> : null}
+        <button
+          type="button"
+          class="stepper"
+          aria-label={S.fields.increase}
+          tabIndex={-1}
+          disabled={props.disabled || plusDisabled}
+          onClick={() => stepBy(1)}
+        >
+          +
+        </button>
+      </span>
+      {hintText ? (
+        <span class={`field-hint${error ? ' is-error' : ''}`} id={hintId}>
+          {hintText}
+        </span>
+      ) : null}
     </span>
   );
 }
@@ -154,6 +251,7 @@ export function Slider(props: {
         step={props.step}
         {...(props.manual ? {} : { value: props.value })}
         aria-label={props.ariaLabel}
+        aria-valuetext={props.format ? props.format(props.value) : undefined}
         onInput={(e) => {
           const v = Number((e.currentTarget as HTMLInputElement).value);
           props.onInput(v);
@@ -196,6 +294,7 @@ export function Button(props: {
   disabled?: boolean;
   active?: boolean;
   ariaLabel?: string;
+  ariaDescribedBy?: string;
 }): JSX.Element {
   return (
     <button
@@ -203,6 +302,7 @@ export function Button(props: {
       class={`btn ${props.kind ?? ''} ${props.active ? 'is-active' : ''}`}
       title={props.title}
       aria-label={props.ariaLabel}
+      aria-describedby={props.ariaDescribedBy}
       disabled={props.disabled}
       onClick={props.onClick}
     >
@@ -214,7 +314,7 @@ export function Button(props: {
 export function Stat(props: { label: ComponentChildren; value: ComponentChildren; hint?: string }): JSX.Element {
   return (
     <div class="stat">
-      <span class="stat-label">{props.label}</span>
+      <span class="stat-label">{typeof props.label === 'string' ? <Rich text={props.label} /> : props.label}</span>
       <span class="stat-value mono">{props.value}</span>
       {props.hint ? <span class="stat-hint">{props.hint}</span> : null}
     </div>

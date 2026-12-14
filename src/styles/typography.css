@@ -357,3 +357,14 @@ body {
 .fieldmap {
   border-radius: 10px;
 }
+
+
+/* C-02 (B2): on coarse pointers inputs are at least 16px so iOS does not zoom
+   on focus. Lives here because this sheet loads after app.css and owns the
+   .input font-size. */
+@media (pointer: coarse) {
+  .input,
+  select.input {
+    font-size: max(16px, 1rem);
+  }
+}
