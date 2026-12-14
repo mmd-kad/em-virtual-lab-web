@@ -1,10 +1,41 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
+
+/**
+ * Emit <link rel="preload"> for the two faces that carry most of the visible text.
+ * The woff2 files are hashed under /assets (they are referenced from the CSS), so
+ * the URLs only exist in the build bundle — this hook reads them and injects the
+ * tags into <head>, which a runtime preload from main.tsx can never match
+ * (B1 close-out, plan §3 item 2). Greek faces stay on-demand via unicode-range.
+ */
+function preloadStixFonts(): Plugin {
+  const RE = /(^|\/)assets\/stix-two-text-latin-(normal|italic)-[\w-]+\.woff2$/;
+  return {
+    name: 'emlab:preload-stix-fonts',
+    enforce: 'post',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        const bundle = ctx.bundle as Record<string, unknown> | undefined;
+        if (!bundle) return html;
+        const urls = Object.keys(bundle)
+          .filter((f) => RE.test(f))
+          .map((f) => (f.startsWith('/') ? f : `/${f}`));
+        if (!urls.length) return html;
+        const tags = urls
+          .map((u) => `<link rel="preload" as="font" type="font/woff2" crossorigin="anonymous" href="${u}" />`)
+          .join('\n    ');
+        return html.replace('</head>', `    ${tags}\n  </head>`);
+      },
+    },
+  };
+}
 
 export default defineConfig({
   plugins: [
     preact(),
+    preloadStixFonts(),
     VitePWA({
       registerType: 'prompt',
       includeAssets: ['icons/apple-touch-icon.png', 'fonts/Vazirmatn-wght.woff2'],

@@ -34,10 +34,19 @@ export function effectiveTheme(): CanvasTheme {
   return c === 'system' ? systemTheme() : c;
 }
 
+/** Mobile browser chrome follows the effective theme (both theme-color metas). */
+function syncThemeColor(): void {
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#0f1420';
+  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
+    m.setAttribute('content', bg);
+  });
+}
+
 export function applyTheme(): void {
   const eff = effectiveTheme();
   document.documentElement.setAttribute('data-theme', eff);
   setCanvasTheme(eff);
+  syncThemeColor();
   requestRedraw();
 }
 
