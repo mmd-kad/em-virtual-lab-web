@@ -71,6 +71,8 @@ export function App(): JSX.Element {
   const SweepTab = useLazyTab(() => import('./tabs/SweepTab'), 'SweepTab', active === 'sweep');
   const ResultsTab = useLazyTab(() => import('./tabs/ResultsTab'), 'ResultsTab', active === 'results');
   const [helpOpen, setHelpOpen] = useState(false);
+  const helpOpenRef = useRef(false);
+  helpOpenRef.current = helpOpen;
   const [installEvt, setInstallEvt] = useState<BeforeInstallPromptEvent | null>(null);
 
   // PWA install prompt (B6): shown only when the browser offers it.
@@ -167,18 +169,6 @@ export function App(): JSX.Element {
     }
   }, []);
 
-  // Escape closes the help sheet first (it is modal), then the drawer (below).
-  useEffect(() => {
-    if (!helpOpen) return;
-    const onEsc = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        setHelpOpen(false);
-      }
-    };
-    window.addEventListener('keydown', onEsc);
-    return () => window.removeEventListener('keydown', onEsc);
-  }, [helpOpen]);
   const cycleSnap = (): void => setSnap(SNAP_ORDER[(SNAP_ORDER.indexOf(snap) + 1) % SNAP_ORDER.length]!);
   const dragSnap = (dy: number): void => {
     if (dy > 40) setSnap(snap === 'full' ? 'half' : 'peek');
@@ -200,6 +190,9 @@ export function App(): JSX.Element {
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
         nudgePhase(5);
+      } else if (e.key === 'Escape' && helpOpenRef.current) {
+        e.preventDefault();
+        setHelpOpen(false);
       } else if (e.key === 'Escape' && window.matchMedia('(max-width: 1023px)').matches) {
         e.preventDefault();
         setDrawerOpen(false);
