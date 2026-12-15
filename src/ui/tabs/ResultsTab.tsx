@@ -280,7 +280,7 @@ export function ResultsTab(): JSX.Element {
       </Card>
 
       <Card title={S.results.theoryTitle} class="theory-card">
-        <p class="hint mono" data-testid="theory-live">
+        <p class="hint mono theory-live" data-testid="theory-live">
           {liveLine}
         </p>
         {html === null ? <p class="hint">{S.results.loading}</p> : null}
@@ -289,7 +289,7 @@ export function ResultsTab(): JSX.Element {
           {(html ?? []).map((eq, i) => (
             <details class="eq" key={i} open>
               <summary><Rich text={eq.note || `${S.results.equation} ${i + 1}`} /></summary>
-              {liveFor(eq.note) ? <p class="hint mono">{liveFor(eq.note)}</p> : null}
+              {liveFor(eq.note) ? <p class="hint mono theory-live">{liveFor(eq.note)}</p> : null}
               <div class="eq-body" dangerouslySetInnerHTML={{ __html: eq.html }} />
             </details>
           ))}

@@ -124,7 +124,7 @@ export const S = {
     title: 'Start here',
     step1: 'Pick a preset in the controls (Air → Glass is a good start).',
     step2: 'Move the incidence angle θᵢ and watch Γ and θt react.',
-    step3: 'Press Play to animate the waves in time.',
+    step3: 'Use Play/Pause and the phase slider to animate the waves in time.',
     dismiss: 'Got it',
   },
 

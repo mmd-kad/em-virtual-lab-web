@@ -2876,3 +2876,124 @@ details.eq > summary {
   padding: 4px 10px;
   font-size: var(--fs-label);
 }
+
+/* === Rework R7: onboarding card, help sheet, live theory values === */
+.start-card {
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--panel);
+  box-shadow: var(--shadow-2);
+  padding: 24px;
+  max-width: 400px;
+}
+
+.start-card h2 {
+  font-size: var(--fs-title);
+  font-weight: 600;
+  margin: 0 0 14px;
+}
+
+.start-card ol {
+  counter-reset: startstep;
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.start-card li {
+  position: relative;
+  padding-left: 38px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.start-card li::before {
+  counter-increment: startstep;
+  content: counter(startstep);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent-dim);
+  color: var(--text);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.start-card .btn.primary {
+  min-height: 48px;
+  padding: 0 24px;
+  font-size: var(--fs-value);
+}
+
+.help-sheet {
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2);
+  padding: 24px;
+}
+
+.help-sheet h3 {
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 22px 0 8px;
+}
+
+.help-sheet p {
+  line-height: 1.6;
+  margin: 0;
+}
+
+.help-sheet ul {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  line-height: 1.5;
+}
+
+.help-sheet kbd {
+  font-family: var(--sans);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  background: var(--panel-alt);
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+
+.results-tab .theory-live {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-weight: 600;
+}
+
+/* Rework R7b: start card docks bottom-right on desktop, full-width CTA */
+.start-card {
+  max-width: 340px;
+}
+
+.start-card .btn.primary {
+  width: 100%;
+}
+
+@media (min-width: 1024px) {
+  .start-card {
+    top: auto;
+    bottom: 12px;
+    inset-inline-end: 12px;
+  }
+}
