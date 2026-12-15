@@ -42,6 +42,11 @@ export function HelpSheet(props: { onClose: () => void }): JSX.Element {
             <li key={f}>{f}</li>
           ))}
         </ul>
+        <p class="help-source">
+          <a href="https://github.com/mmd-kad/em-virtual-lab-web" target="_blank" rel="noopener noreferrer">
+            {S.help.source}
+          </a>
+        </p>
       </div>
     </div>
   );

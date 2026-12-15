@@ -43,7 +43,7 @@ import { ResultStrip } from './SummaryBar';
 import { ThemeToggle } from './ThemeToggle';
 import { BottomNav, ICONS } from './BottomNav';
 import { SheetChrome, SNAP_ORDER, type Snap } from './SheetChrome';
-import { IconHelp, IconInstall, IconSystem } from './icons';
+import { IconGithub, IconHelp, IconInstall, IconSystem } from './icons';
 import { HelpSheet } from './HelpSheet';
 
 const TABS: TabId[] = ['animation', 'media', 'standing', 'sweep', 'results'];
@@ -243,6 +243,17 @@ export function App(): JSX.Element {
             <IconInstall />
           </button>
         ) : null}
+        <a
+          class="iconbtn app-github"
+          href="https://github.com/mmd-kad/em-virtual-lab-web"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={S.help.github}
+          title={S.help.github}
+          data-testid="github-link"
+        >
+          <IconGithub />
+        </a>
         <button
           type="button"
           class="iconbtn"

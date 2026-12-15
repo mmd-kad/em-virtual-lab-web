@@ -107,6 +107,8 @@ export const S = {
   /** Help sheet (U2g): persistent ? button in the app bar, openable from any tab. */
   help: {
     button: 'Help',
+    github: 'GitHub repository',
+    source: 'Source code: github.com/mmd-kad/em-virtual-lab-web',
     title: 'Help',
     close: 'Close help',
     whatTitle: 'What this is',

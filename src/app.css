@@ -3079,3 +3079,20 @@ details.eq > summary {
     gap: 6px;
   }
 }
+
+/* GitHub project link (app bar + help sheet) */
+.app-github {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.help-source {
+  margin: 20px 0 0;
+  font-size: var(--fs-label);
+}
+
+.help-source a {
+  color: var(--accent);
+}
