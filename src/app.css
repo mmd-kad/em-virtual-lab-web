@@ -2654,3 +2654,82 @@ details.eq > summary {
 .media-tab .numfield {
   flex: 0 1 auto;
 }
+
+/* === Rework R2: calm shell === */
+.card {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--panel);
+  box-shadow: var(--shadow-1);
+}
+
+.appbar {
+  background: var(--panel);
+  box-shadow: var(--shadow-1);
+}
+
+.appbar-title {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.summary .k {
+  color: var(--muted-2);
+}
+
+.summary .v {
+  font-weight: 600;
+}
+
+.bottomnav {
+  background: color-mix(in srgb, var(--panel) 80%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.12);
+}
+
+.sheet-panel {
+  border-radius: 20px 20px 0 0;
+  box-shadow: var(--shadow-3);
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--panel),
+    0 0 0 4.5px var(--accent);
+}
+
+@media (min-width: 1024px) {
+  .tab {
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    padding: 10px 14px;
+  }
+
+  .tab.is-active {
+    background: transparent;
+    border-bottom-color: var(--accent);
+    color: var(--text);
+    box-shadow: none;
+  }
+}
+
+/* Rework R2b: the compact sheet surface is the controls panel itself. */
+@media (max-width: 599px) {
+  .controls-panel {
+    border-radius: 20px 20px 0 0;
+    box-shadow: var(--shadow-3);
+  }
+
+  .sheet-chrome {
+    border-radius: 20px 20px 0 0;
+  }
+}
+
+.icon-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+}
