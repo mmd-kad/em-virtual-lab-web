@@ -214,3 +214,165 @@ test('every canvas has role=img and an aria-label', async ({ page }) => {
     expect(await check('canvas.plot'), `tab ${i}`).toBeGreaterThanOrEqual(1);
   }
 });
+
+test('B-17 standing instantaneous is the physical field (PEC pinned nodes)', async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem('emlab.theme', 'dark'));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.locator('.map-e').waitFor();
+  await page.waitForTimeout(450);
+  await page.locator('[data-testid=start-dismiss]').click().catch(() => {});
+  // PEC at normal incidence: pure standing wave; tangential E must vanish at phi=0
+  await page.locator('[data-testid=controls] .segmented button', { hasText: 'Perfect conductor' }).click();
+  await page.waitForTimeout(400);
+  const playBtn = page.locator('[data-testid=play-toggle]').first();
+  if (/pause/i.test((await playBtn.getAttribute('aria-label')) ?? '')) await playBtn.click();
+  await page.waitForTimeout(300);
+
+  const setPhase = async (deg: number): Promise<void> => {
+    await page.locator('.tab:visible, .navitem:visible').nth(0).click();
+    await page.waitForTimeout(300);
+    await page.locator('.tphase input[type="range"]').first().evaluate((el, d) => {
+      const inp = el as HTMLInputElement;
+      inp.value = String(d);
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    }, deg);
+    await page.waitForTimeout(250);
+    await page.locator('.tab:visible, .navitem:visible').nth(2).click();
+    await page.waitForTimeout(500);
+  };
+
+  const sample = () =>
+    page.evaluate(() => {
+      const cv = document.querySelector('.standing-tab canvas.plot') as HTMLCanvasElement;
+      const ctx = cv.getContext('2d')!;
+      const { data, width: W, height: H } = ctx.getImageData(0, 0, cv.width, cv.height);
+      // instantaneous curve paint: T.accent #4693FF (dark). The envelope E is
+      // #82B6FF — its antialiased edge blends leak into a loose mask, so the
+      // core test is tight (R<95, G 120..170, B>220) and sampling is limited
+      // to the plot area (below the legend strip, above the x tick labels).
+      const isAccent = (i: number): boolean => {
+        const r = data[i]!, g = data[i + 1]!, b = data[i + 2]!;
+        return b > 220 && r < 95 && g > 120 && g < 170 && b > r + 90;
+      };
+      // node vline paint: T.node #67E8A5 (dark)
+      const isNode = (i: number): boolean => {
+        const r = data[i]!, g = data[i + 1]!, b = data[i + 2]!;
+        return g > 175 && r < 165 && b < 225 && g > r + 35;
+      };
+      let minY = H;
+      let maxY = 0;
+      let count = 0;
+      const nodeCols: Array<{ x: number; n: number }> = [];
+      const colMean: number[] = new Array(W).fill(-1);
+      const colLo: number[] = new Array(W).fill(-1);
+      const colHi: number[] = new Array(W).fill(-1);
+      for (let x = 54; x < W - 12; x++) {
+        let sum = 0;
+        let n = 0;
+        let nodeN = 0;
+        let lo = -1;
+        let hi = -1;
+        for (let y = 48; y < H - 40; y++) {
+          const i = (y * W + x) * 4;
+          if (isAccent(i)) {
+            sum += y;
+            n++;
+            count++;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+            if (lo < 0 || y < lo) lo = y;
+            if (hi < 0 || y > hi) hi = y;
+          }
+          if (isNode(i)) nodeN++;
+        }
+        colMean[x] = n ? sum / n : -1;
+        colLo[x] = lo;
+        colHi[x] = hi;
+        if (nodeN > (H - 88) * 0.15) nodeCols.push({ x, n: nodeN });
+      }
+      // cluster adjacent vline columns; center = column with the most
+      // node-coloured pixels (the rasterized line centre, sub-pixel accurate)
+      const centers: number[] = [];
+      let cluster: Array<{ x: number; n: number }> = [];
+      const flush = (): void => {
+        if (!cluster.length) return;
+        let best = cluster[0]!;
+        for (const c of cluster) if (c.n > best.n) best = c;
+        centers.push(best.x);
+        cluster = [];
+      };
+      for (const c of nodeCols) {
+        if (cluster.length && c.x - cluster[cluster.length - 1]!.x > 3) flush();
+        cluster.push(c);
+      }
+      flush();
+      return { spread: count ? maxY - minY : 0, count, centers, colMean, colLo, colHi };
+    });
+
+  type Sample = Awaited<ReturnType<typeof sample>>;
+  const yAt = (s: Sample, x: number): number => {
+    for (let d = 0; d <= 3; d++) {
+      for (const xx of [x - d, x + d]) {
+        const v = s.colMean[xx];
+        if (v !== undefined && v >= 0) return v;
+      }
+    }
+    return -1;
+  };
+
+  // 1) flat zero at phi=0 vs full swing at phi=90
+  await setPhase(0);
+  const s0 = await sample();
+  await setPhase(90);
+  const s90 = await sample();
+  expect(s0.count, 'accent pixels at phi=0').toBeGreaterThan(50);
+  expect(s90.spread, 'swing at phi=90').toBeGreaterThan(80);
+  expect(s0.spread, `flat-zero spread ${s0.spread} vs swing ${s90.spread}`).toBeLessThanOrEqual(s90.spread / 5);
+
+  // 2) nodes pinned, antinodes swing, between phi=45 and phi=225 (for a PEC
+  // the E phasor is purely imaginary, so the curve follows sin(phi): 45 and
+  // 135 would be identical — 225 negates it instead)
+  await setPhase(45);
+  const s45 = await sample();
+  await setPhase(225);
+  const s225 = await sample();
+  const nodes = s45.centers.filter((x) => x > 60 && x < s45.colMean.length - 60);
+  expect(nodes.length, `node vlines detected: ${s45.centers.length}`).toBeGreaterThanOrEqual(2);
+  // zero line from the phi=0 flat-curve sample (median accent y)
+  const zeroYs = s0.colMean.filter((v) => v >= 0).sort((a, b) => a - b);
+  const zeroY = zeroYs[Math.floor(zeroYs.length / 2)] ?? -1;
+  expect(zeroY, 'zero line from phi=0 sample').toBeGreaterThan(0);
+  // pinned: within +-3 columns of a node vline, the curve passes within 4px
+  // of the zero line at BOTH phases (dash gaps make the exact column sparse,
+  // and the crossing is steep, so distance-to-zero is the stable metric)
+  const distToZero = (s: Sample, x: number): number => {
+    let best = Infinity;
+    for (let dx = -3; dx <= 3; dx++) {
+      const lo = s.colLo[x + dx] ?? -1;
+      const hi = s.colHi[x + dx] ?? -1;
+      if (lo < 0) continue;
+      const d = zeroY < lo ? lo - zeroY : zeroY > hi ? zeroY - hi : 0;
+      if (d < best) best = d;
+    }
+    return best;
+  };
+  // Dash gaps + the steep zero crossing put the nearest ink ~7-9px from the
+  // zero line even when it is pinned exactly; the pinned signature is a
+  // small distance that is EQUAL at both phases (a moving zero drifts).
+  let pinned = 0;
+  for (const x of nodes) {
+    const d45 = distToZero(s45, x);
+    const d225 = distToZero(s225, x);
+    if (d45 <= 10 && d225 <= 10 && Math.abs(d45 - d225) <= 3) pinned++;
+  }
+  expect(pinned, 'nodes pinned at the zero line for phi=45 and phi=225').toBeGreaterThanOrEqual(2);
+  let swung = 0;
+  for (let i = 0; i + 1 < nodes.length; i++) {
+    const mid = Math.round((nodes[i]! + nodes[i + 1]!) / 2);
+    const a = yAt(s45, mid);
+    const b = yAt(s225, mid);
+    if (a >= 0 && b >= 0 && Math.abs(a - b) > 12) swung++;
+  }
+  expect(swung, 'antinodes swing between phi=45 and phi=225').toBeGreaterThanOrEqual(2);
+});

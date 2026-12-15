@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { downloadPng, drawPlot, type PlotArea } from '../../render/plot';
+import { fieldsAt } from '../../core/fields';
 import { T } from '../../render/theme';
 import { cxTxt, eng, fixed, g6, phaseTxt } from '../../lib/format';
 import { S } from '../../i18n/en';
@@ -51,26 +52,21 @@ export function StandingTab(): JSX.Element {
   const compact = useMedia('(max-width: 599px)');
   const areaE = useRef<PlotArea | null>(null);
   const areaH = useRef<PlotArea | null>(null);
-  const instRef = useRef<{ zn: number[]; instE: number[]; instH: number[]; instE2: number[] }>({ zn: [], instE: [], instH: [], instE2: [] });
+  const instRef = useRef<{ instE: number[]; instH: number[]; envE: number[]; envH: number[] }>({ instE: [], instH: [], envE: [], envH: [] });
 
   // While playing, advance the shared clock here too (the Animation tab is
-  // unmounted): the instantaneous curve follows φ at ~10 Hz (M-05/B3).
+  // unmounted): φ advances every frame so the curve breathes smoothly (B-17).
   useEffect(() => {
     if (!isPlaying) return;
     let raf = 0;
     let last = performance.now();
-    let acc = 0;
     const step = (now: number): void => {
       raf = requestAnimationFrame(step);
-      const dt = Math.min(0.1, (now - last) / 1000);
+      const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      acc += dt;
-      if (acc >= 0.1) {
-        anim.phase = (anim.phase + (speed.value * 2 * Math.PI * acc) / 3) % (2 * Math.PI);
-        acc = 0;
-        emitPhase(phaseDegrees());
-        setPhaseTick((v) => v + 1);
-      }
+      anim.phase = (anim.phase + (speed.value * 2 * Math.PI * dt) / 3) % (2 * Math.PI);
+      emitPhase(phaseDegrees());
+      setPhaseTick((v) => v + 1);
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
@@ -95,76 +91,43 @@ export function StandingTab(): JSX.Element {
     const phi = anim.phase;
     const lambda1 = S0.lambda1;
     const zn = W.z.map((z) => z / lambda1);
-    const cosI = S0.cos_i;
     const eta1Abs = Math.hypot(S0.eta1.re, S0.eta1.im) || 1;
-    const cE = S0.pol === 'TE' ? 1 : Math.abs(cosI);
-    const cH = S0.pol === 'TE' ? Math.abs(cosI) / eta1Abs : 1 / eta1Abs;
 
-    // instantaneous fields: Re((1 ± Gamma w) e^{j phi}), w = exp(2j kz1 z)
+    // B-17: instantaneous + envelope come from the SAME phasors as the
+    // Animation tab (core/fields.ts, like MATLAB's em_fields). The old code
+    // used the relative phasor (1 ± Γ·e^{+2jkz·z}) — dropping the incident
+    // propagation factor e^{-jkz·z} leaves the envelope unchanged (lossless)
+    // but makes the instantaneous curve a travelling carrier instead of the
+    // physical field. fieldsAt branches on z, so one loop covers the whole
+    // grid and medium 2 is the true transmitted wave (no analytic
+    // continuation of the medium-1 expression).
     const instE: number[] = new Array(W.z.length);
     const instH: number[] = new Array(W.z.length);
-    const kz = W.kz1;
+    const envE: number[] = new Array(W.z.length);
+    const envH: number[] = new Array(W.z.length);
+    const cosP = Math.cos(phi);
+    const sinP = Math.sin(phi);
     for (let i = 0; i < W.z.length; i++) {
-      const z = W.z[i]!;
-      // w = exp(-2 kz.im z) * exp(j 2 kz.re z)
-      const mag = Math.exp(-2 * kz.im * z);
-      const ang = 2 * kz.re * z;
-      const wr = mag * Math.cos(ang);
-      const wi = mag * Math.sin(ang);
-      // u = 1 + Gamma*w, v = 1 - Gamma*w
-      const ur = 1 + (W.GE.re * wr - W.GE.im * wi);
-      const ui = W.GE.re * wi + W.GE.im * wr;
-      const vr = 1 - (W.GE.re * wr - W.GE.im * wi);
-      const vi = -(W.GE.re * wi + W.GE.im * wr);
-      instE[i] = cE * (ur * Math.cos(phi) - ui * Math.sin(phi));
-      instH[i] = cH * (vr * Math.cos(phi) - vi * Math.sin(phi));
+      const F = fieldsAt(S0, 0, W.z[i]!);
+      const pE = S0.pol === 'TE' ? F.E.y : F.E.x; // dominant E phasor
+      const pH = S0.pol === 'TE' ? F.H.x : F.H.y; // dominant H phasor [A/m]
+      instE[i] = pE.re * cosP - pE.im * sinP; // Re{phasor · e^{jφ}}
+      instH[i] = eta1Abs * (pH.re * cosP - pH.im * sinP); // η₁|H| [V/m equiv.]
+      envE[i] = Math.hypot(pE.re, pE.im); // envelope = |phasor|, whole grid
+      envH[i] = eta1Abs * Math.hypot(pH.re, pH.im);
     }
-
-    instRef.current = { zn, instE, instH, instE2: [] };
-
-    // transmitted instantaneous (z > 0): phasor tau * exp(-j kz2 z) x component
-    // factor, same Re(u e^-jphi) convention as medium 1 (fields.ts ft)
-    const mul = (p: { re: number; im: number }, q: { re: number; im: number }): { re: number; im: number } => ({
-      re: p.re * q.re - p.im * q.im,
-      im: p.re * q.im + p.im * q.re,
-    });
-    const divEta2 = (c: { re: number; im: number }): { re: number; im: number } => {
-      const d = S0.eta2.re * S0.eta2.re + S0.eta2.im * S0.eta2.im || 1;
-      return { re: (c.re * S0.eta2.re + c.im * S0.eta2.im) / d, im: (c.im * S0.eta2.re - c.re * S0.eta2.im) / d };
-    };
-    const eAmpC = S0.pol === 'TE' ? S0.tau : mul(S0.tau, S0.cos_t);
-    const hAmpC = S0.pol === 'TE' ? divEta2(mul(S0.tau, S0.cos_t)) : divEta2(S0.tau);
-    const instE2: number[] = new Array(W.z2.length);
-    const instH2: number[] = new Array(W.z2.length);
-    for (let i = 0; i < W.z2.length; i++) {
-      const z = W.z2[i]!;
-      const mag = Math.exp(S0.kz2.im * z);
-      const ang = -S0.kz2.re * z;
-      const ft = { re: mag * Math.cos(ang), im: mag * Math.sin(ang) };
-      const pe = mul(eAmpC, ft);
-      const ph2 = mul(hAmpC, ft);
-      instE2[i] = pe.re * Math.cos(phi) - pe.im * Math.sin(phi);
-      instH2[i] = ph2.re * Math.cos(phi) - ph2.im * Math.sin(phi);
-    }
-    instRef.current.instE2 = instE2;
+    instRef.current = { instE, instH, envE, envH };
     const partialWave = Number.isFinite(S0.absGamma) && S0.absGamma < 1 - 1e-9;
     const nodeLabel = partialWave ? 'min' : S.standing.nodeShort;
     const antiLabel = partialWave ? 'max' : S.standing.antinodeShort;
     const markersE = [
-      ...W.nodes.E.map((z, i) => ({ x: z / lambda1, y: envelopeAt(W.z, W.Eenv, z), color: T.node, shape: 'ring' as const, size: 4.5, label: i === 0 ? nodeLabel : undefined })),
-      ...W.antinodes.E.map((z, i) => ({ x: z / lambda1, y: envelopeAt(W.z, W.Eenv, z), color: T.antinode, shape: 'circle' as const, size: 3.5, label: i === 0 ? antiLabel : undefined })),
+      ...W.nodes.E.map((z, i) => ({ x: z / lambda1, y: envelopeAt(W.z, envE, z), color: T.node, shape: 'ring' as const, size: 4.5, label: i === 0 ? nodeLabel : undefined })),
+      ...W.antinodes.E.map((z, i) => ({ x: z / lambda1, y: envelopeAt(W.z, envE, z), color: T.antinode, shape: 'circle' as const, size: 3.5, label: i === 0 ? antiLabel : undefined })),
     ];
     const markersH = [
-      ...W.nodes.H.map((z, i) => ({ x: z / lambda1, y: envelopeAt(W.z, W.Henv, z) * eta1Abs, color: T.node, shape: 'ring' as const, size: 4.5, label: i === 0 ? nodeLabel : undefined })),
-      ...W.antinodes.H.map((z, i) => ({ x: z / lambda1, y: envelopeAt(W.z, W.Henv, z) * eta1Abs, color: T.antinode, shape: 'circle' as const, size: 3.5, label: i === 0 ? antiLabel : undefined })),
+      ...W.nodes.H.map((z, i) => ({ x: z / lambda1, y: envelopeAt(W.z, envH, z), color: T.node, shape: 'ring' as const, size: 4.5, label: i === 0 ? nodeLabel : undefined })),
+      ...W.antinodes.H.map((z, i) => ({ x: z / lambda1, y: envelopeAt(W.z, envH, z), color: T.antinode, shape: 'circle' as const, size: 3.5, label: i === 0 ? antiLabel : undefined })),
     ];
-
-    const m1 = W.z.map((z, i) => ({ z, i })).filter((d) => d.z <= 0);
-    const zn1 = m1.map((d) => zn[d.i]!);
-    const eEnv1 = m1.map((d) => W.Eenv[d.i]!);
-    const iE1 = m1.map((d) => instE[d.i]!);
-    const hEnv1 = m1.map((d) => W.Henv[d.i]! * eta1Abs);
-    const iH1 = m1.map((d) => instH[d.i]! * eta1Abs);
 
     if (eRef.current) {
       areaE.current = drawPlot(eRef.current, {
@@ -174,27 +137,14 @@ export function StandingTab(): JSX.Element {
         xlabel: '*z* / *λ*_{1}',
         ylabel: '*E*  [V/m]',
         series: [
-          { x: zn1, y: eEnv1, color: T.e, label: S.standing.envelope, width: 2.4 },
-          { x: zn1, y: eEnv1.map((v) => -v), color: T.e, width: 2.4 },
-          { x: zn1, y: iE1, color: T.accent, label: S.standing.instantaneous, width: 1.6, dash: [5, 3] },
-          ...(W.z2.length
-            ? [
-                {
-                  x: W.z2.map((z) => z / lambda1),
-                  y: W.Eenv2,
-                  color: T.muted,
-                  label: S.standing.transmitted,
-                  dash: [2, 2],
-                  width: 1.2,
-                },
-                { x: W.z2.map((z) => z / lambda1), y: instE2, color: T.accent, dash: [5, 3], width: 1.2 },
-                { x: W.z2.map((z) => z / lambda1), y: W.Eenv2.map((v) => -v), color: T.muted, dash: [2, 2], width: 1.2 },
-                { x: W.z2.map((z) => z / lambda1), y: instH2.map((v) => v * eta1Abs), color: T.accent, dash: [5, 3], width: 1.2 },
-                { x: W.z2.map((z) => z / lambda1), y: W.Henv2.map((v) => -v * eta1Abs), color: T.muted, dash: [2, 2], width: 1.2 },
-              ]
-            : []),
+          { x: zn, y: envE, color: T.e, label: S.standing.envelope, width: 2.4 },
+          { x: zn, y: envE.map((v) => -v), color: T.e, width: 2.4 },
+          { x: zn, y: instE, color: T.accent, label: S.standing.instantaneous, width: 1.6, dash: [5, 3] },
         ],
-        vlines: [{ x: 0, color: T.axis, label: 'z = 0', dash: [2, 3] }],
+        vlines: [
+          { x: 0, color: T.axis, label: 'z = 0', dash: [2, 3] },
+          ...W.nodes.E.map((z) => ({ x: z / lambda1, color: T.node, dash: [3, 3] })),
+        ],
         markers: markersE,
         crosshairX: hover?.x,
       });
@@ -205,37 +155,14 @@ export function StandingTab(): JSX.Element {
         xlabel: '*z* / *λ*_{1}',
         ylabel: '*η*_{1}*H*  [V/m equiv.]',
         series: [
-          { x: zn1, y: hEnv1, color: T.h, label: S.standing.envelope, width: 2.4 },
-          { x: zn1, y: hEnv1.map((v) => -v), color: T.h, width: 2.4 },
-          { x: zn1, y: iH1, color: T.accent, label: S.standing.instantaneous, width: 1.6, dash: [5, 3] },
-          ...(W.z2.length
-            ? [
-                {
-                  x: W.z2.map((z) => z / lambda1),
-                  y: W.Henv2.map((v) => v * eta1Abs),
-                  color: T.muted,
-                  label: S.standing.transmittedH,
-                  dash: [2, 2],
-                  width: 1.2,
-                },
-                {
-                  x: W.z2.map((z) => z / lambda1),
-                  y: instH2.map((v) => v * eta1Abs),
-                  color: T.accent,
-                  dash: [5, 3],
-                  width: 1.2,
-                },
-                {
-                  x: W.z2.map((z) => z / lambda1),
-                  y: W.Henv2.map((v) => -v * eta1Abs),
-                  color: T.muted,
-                  dash: [2, 2],
-                  width: 1.2,
-                },
-              ]
-            : []),
+          { x: zn, y: envH, color: T.h, label: S.standing.envelope, width: 2.4 },
+          { x: zn, y: envH.map((v) => -v), color: T.h, width: 2.4 },
+          { x: zn, y: instH, color: T.accent, label: S.standing.instantaneous, width: 1.6, dash: [5, 3] },
         ],
-        vlines: [{ x: 0, color: T.axis, label: 'z = 0', dash: [2, 3] }],
+        vlines: [
+          { x: 0, color: T.axis, label: 'z = 0', dash: [2, 3] },
+          ...W.nodes.H.map((z) => ({ x: z / lambda1, color: T.node, dash: [3, 3] })),
+        ],
         markers: markersH,
         crosshairX: hover?.x,
       });
@@ -254,27 +181,27 @@ export function StandingTab(): JSX.Element {
   const lambda1 = S0.lambda1;
   // With |Gamma| < 1 the minima are not zero: call them minimum/maximum (item 10).
   const partial = Number.isFinite(S0.absGamma) && S0.absGamma < 1 - 1e-9;
+  const eta1AbsR = Math.hypot(S0.eta1.re, S0.eta1.im) || 1;
+  const envE0 = instRef.current.envE.length ? instRef.current.envE : W.Eenv;
+  const envH0 = instRef.current.envH.length ? instRef.current.envH : W.Henv.map((v) => v * eta1AbsR);
   const rows: Row[] = [];
   for (const z of W.nodes.E.slice(0, 3)) {
-    rows.push({ type: partial ? S.standing.minE : S.standing.nodeE, z, zn: z / lambda1, field: g6(envelopeAt(W.z, W.Eenv, z)) });
+    rows.push({ type: partial ? S.standing.minE : S.standing.nodeE, z, zn: z / lambda1, field: g6(envelopeAt(W.z, envE0, z)) });
   }
   for (const z of W.antinodes.E.slice(0, 2)) {
-    rows.push({ type: partial ? S.standing.maxE : S.standing.antinodeE, z, zn: z / lambda1, field: g6(envelopeAt(W.z, W.Eenv, z)) });
+    rows.push({ type: partial ? S.standing.maxE : S.standing.antinodeE, z, zn: z / lambda1, field: g6(envelopeAt(W.z, envE0, z)) });
   }
   for (const z of W.nodes.H.slice(0, 2)) {
-    rows.push({ type: partial ? S.standing.minH : S.standing.nodeH, z, zn: z / lambda1, field: partial ? g6(envelopeAt(W.z, W.Henv, z)) : '0 (ideal)' });
+    rows.push({ type: partial ? S.standing.minH : S.standing.nodeH, z, zn: z / lambda1, field: g6(envelopeAt(W.z, envH0, z)) });
   }
 
   const swrTxt = Number.isFinite(W.swr) ? fixed(W.swr, 3) : Number.isNaN(W.swr) ? 'n/a' : '∞';
   const hoverVals = hover
     ? {
         zn: hover.x,
-        eEnv: hover.x <= 0 ? envelopeAt(W.z, W.Eenv, hover.x * lambda1) : envelopeAt(W.z2, W.Eenv2, hover.x * lambda1),
-        eInst:
-          hover.x <= 0
-            ? envelopeAt(W.z, instRef.current.instE, hover.x * lambda1)
-            : envelopeAt(W.z2, instRef.current.instE2, hover.x * lambda1),
-        hEnv: hover.x <= 0 ? envelopeAt(W.z, W.Henv, hover.x * lambda1) : envelopeAt(W.z2, W.Henv2, hover.x * lambda1),
+        eEnv: envelopeAt(W.z, envE0, hover.x * lambda1),
+        eInst: envelopeAt(W.z, instRef.current.instE, hover.x * lambda1),
+        hEnv: envelopeAt(W.z, envH0, hover.x * lambda1),
       }
     : null;
 
