@@ -135,13 +135,13 @@ test.describe('coarse pointers', () => {
   });
 });
 
-test('advanced group is collapsed by default', async ({ page }) => {
+test('display group is collapsed by default', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await gotoAnim(page);
-  const adv = page.locator('.anim-controls details.group-collapsible');
+  const adv = page.locator('.anim-controls details.display-group');
   await expect(adv).toHaveCount(1);
   await expect(adv).not.toHaveAttribute('open', /.*/);
-  await adv.locator('summary.group-title').click();
+  await adv.locator('summary.display-summary').click();
   await expect(adv).toHaveAttribute('open', '');
 });
 

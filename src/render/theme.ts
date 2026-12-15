@@ -50,8 +50,8 @@ const DARK: Palette = {
   antinode: '#ff9d4e',
   thetaB: '#a78bfa',
   thetaC: '#f472b6',
-  overlay: 'rgba(255, 255, 255, 0.95)',
-  overlaySoft: 'rgba(255, 255, 255, 0.75)',
+  overlay: 'rgba(255, 255, 255, 0.85)',
+  overlaySoft: 'rgba(255, 255, 255, 0.6)',
   plate: 'rgba(3, 20, 22, 0.84)',
 };
 
@@ -74,8 +74,8 @@ const LIGHT: Palette = {
   antinode: '#c2660a',
   thetaB: '#6d4bd0',
   thetaC: '#c02a6e',
-  overlay: 'rgba(20, 26, 38, 0.85)',
-  overlaySoft: 'rgba(20, 26, 38, 0.6)',
+  overlay: 'rgba(20, 26, 38, 0.75)',
+  overlaySoft: 'rgba(20, 26, 38, 0.5)',
   plate: 'rgba(255, 254, 250, 0.9)',
 };
 

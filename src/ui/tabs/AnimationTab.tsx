@@ -44,7 +44,6 @@ import {
 import { useResizeRedraw } from '../../lib/useResizeRedraw';
 import { useMedia } from '../../lib/useMedia';
 import { Field, NumField, Select, Toggle } from '../widgets';
-import { Group } from '../Group';
 import { Rich } from '../Rich';
 import { TransportBar } from '../TransportBar';
 import { LivePanel } from '../SummaryBar';
@@ -428,6 +427,9 @@ export function AnimationTab(): JSX.Element {
   return (
     <div class="tab-body anim-tab">
       <div class="anim-controls">
+        <details class="display-group">
+          <summary class="display-summary">{S.animation.display}</summary>
+          <div class="display-body">
         <Field label={S.animation.waves}>
           <div class="row wrap gap-sm">
             <Toggle
@@ -463,7 +465,7 @@ export function AnimationTab(): JSX.Element {
           </div>
         </Field>
 
-        <Group title={S.animation.advanced} collapsible defaultOpen={false}>
+        <div class="display-subhead">{S.animation.advanced}</div>
         <div class="row wrap gap-sm">
           <Toggle
             label={S.animation.quiver}
@@ -490,7 +492,8 @@ export function AnimationTab(): JSX.Element {
             />
           </Field>
         </div>
-        </Group>
+          </div>
+        </details>
       </div>
 
       <div class="anim-body">

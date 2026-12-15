@@ -224,15 +224,15 @@ export function mapGeom(w: number, h: number, src: MapSource, ctx: CanvasRenderi
   const cbLabels = src.signed ? [eng(src.scale, src.unit), '0', eng(-src.scale, src.unit)] : [eng(src.scale, src.unit), '0'];
   ctx.font = FONT_SMALL;
   const cbLabelW = Math.max(...cbLabels.map((l) => ctx.measureText(l).width));
-  const cbw = 10;
+  const cbw = 6;
   const m = compact
-    ? { l: 54, r: 16, t: 26, b: 64 }
+    ? { l: 54, r: 16, t: 26, b: 60 }
     : { l: 54, r: Math.ceil(cbw + cbLabelW + 20), t: 26, b: 30 };
   const pw = Math.max(10, w - m.l - m.r);
   const ph = Math.max(10, h - m.t - m.b);
   const cb = compact
-    ? { x: m.l, y: m.t + ph + 20, w: pw * 0.72, h: 10, horiz: true }
-    : { x: m.l + pw + 12, y: m.t + ph * 0.14, w: cbw, h: ph * 0.72, horiz: false };
+    ? { x: m.l, y: m.t + ph + 20, w: pw * 0.72, h: 6, horiz: true }
+    : { x: m.l + pw + 10, y: m.t + ph * 0.14, w: cbw, h: ph * 0.72, horiz: false };
   return { l: m.l, t: m.t, pw, ph, w, h, compact, cbLabels, cb };
 }
 

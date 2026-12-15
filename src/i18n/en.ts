@@ -188,6 +188,7 @@ export const S = {
   animation: {
     advanced: 'Advanced',
     waves: 'Waves',
+    display: 'Display',
     incident: 'Incident',
     reflected: 'Reflected',
     transmitted: 'Transmitted',

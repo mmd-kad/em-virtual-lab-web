@@ -2729,7 +2729,58 @@ details.eq > summary {
   }
 }
 
-.icon-btn {
+.iconbtn {
   background: transparent;
   border: 1px solid var(--border);
+}
+
+/* === Rework R3: Display disclosure in the animation toolbar === */
+.display-group {
+  flex: 1 1 340px;
+  max-width: 680px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--panel);
+  padding: 0 12px;
+}
+
+.display-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--touch);
+  font-weight: 600;
+  font-size: var(--fs-card);
+  color: var(--text);
+  cursor: pointer;
+  list-style: none;
+}
+
+.display-summary::-webkit-details-marker {
+  display: none;
+}
+
+.display-summary::after {
+  content: '›';
+  color: var(--muted);
+  transition: transform var(--dur-1) var(--ease-out);
+}
+
+.display-group[open ] .display-summary::after {
+  transform: rotate(90deg);
+}
+
+.display-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 0 14px;
+}
+
+.display-subhead {
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
