@@ -200,6 +200,45 @@ export function ResultsTab(): JSX.Element {
     });
   }
 
+  const sweepNi = ((): number => {
+    if (!C || C.theta_deg.length === 0) return -1;
+    let best = 0;
+    let bd = Infinity;
+    C.theta_deg.forEach((v, i) => {
+      const d = Math.abs(v - S0.theta_i_deg);
+      if (d < bd) {
+        bd = d;
+        best = i;
+      }
+    });
+    return best;
+  })();
+  const liveFor = (note: string): string | null => {
+    const n = note.trim().toLowerCase();
+    const f3 = (v: number | undefined): string => (v === undefined || !Number.isFinite(v) ? '—' : fixed(v, 3));
+    if (n.startsWith('snell')) return `θi = ${f3(S0.theta_i_deg)}° · θt = ${thetaT}`;
+    if (note.trim() === 'TE')
+      return sweepNi >= 0
+        ? `|Γ|TE = ${f3(C!.absGamma_TE[sweepNi])} · arg ΓTE = ${f3(C!.phaseGamma_TE_deg[sweepNi])}° · |τ|TE = ${f3(Math.hypot(C!.TE.tau[sweepNi]!.re, C!.TE.tau[sweepNi]!.im))}`
+        : null;
+    if (note.trim() === 'TM')
+      return sweepNi >= 0
+        ? `|Γ|TM = ${f3(C!.absGamma_TM[sweepNi])} · arg ΓTM = ${f3(C!.phaseGamma_TM_deg[sweepNi])}° · |τ|TM = ${f3(Math.hypot(C!.TM.tau[sweepNi]!.re, C!.TM.tau[sweepNi]!.im))}`
+        : null;
+    if (n.startsWith('power')) return `R = ${f3(S0.R)} · T = ${f3(S0.T)} · R+T = ${f3(S0.RplusT)}`;
+    if (n.startsWith('brewster'))
+      return `θB TE = ${sweepNi >= 0 ? f3(C!.theta_B_TE_deg as number) + '°' : '—'} · θB TM = ${sweepNi >= 0 ? f3(C!.theta_B_TM_deg as number) + '°' : '—'}`;
+    if (n.startsWith('critical')) return `θc = ${Number.isFinite(S0.theta_c_deg) ? f3(S0.theta_c_deg) + '°' : '—'}`;
+    if (n.startsWith('total'))
+      return S0.is_TIR ? `δ = ${eng(S0.delta, 'm')} · α = ${g6(S0.alpha)} Np/m` : 'not in TIR now';
+    if (n.startsWith('swr')) return `SWR = ${swr} · |Γ| = ${f3(S0.absGamma)}`;
+    if (n.startsWith('standing')) return `SWR = ${swr} · arg Γ = ${phaseTxt(S0.phaseGamma_deg)}`;
+    if (n.startsWith('perfect')) return S0.is_PEC && W ? `|Js| = ${g6(Math.abs(W.Js))} A/m` : 'PEC mode: Γ = −1, τ = 0';
+    if (n.startsWith('lossy') || n.startsWith('attenuation'))
+      return `α₁ = ${g6(S0.att1)} · α₂ = ${g6(S0.att2)} Np/m`;
+    return null;
+  };
+
   const liveLine = `Γ = ${cxTxt(S0.Gamma.re, S0.Gamma.im, 3)} · τ = ${cxTxt(
     S0.tau.re,
     S0.tau.im,
@@ -248,8 +287,9 @@ export function ResultsTab(): JSX.Element {
         {loadFailed ? <p class="hint">{S.results.formulasUnavailable}</p> : null}
         <div class="theory">
           {(html ?? []).map((eq, i) => (
-            <details class="eq" key={i} open={i === 0}>
+            <details class="eq" key={i} open>
               <summary><Rich text={eq.note || `${S.results.equation} ${i + 1}`} /></summary>
+              {liveFor(eq.note) ? <p class="hint mono">{liveFor(eq.note)}</p> : null}
               <div class="eq-body" dangerouslySetInnerHTML={{ __html: eq.html }} />
             </details>
           ))}

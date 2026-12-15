@@ -55,7 +55,7 @@ export interface RichOpts {
   italic?: boolean;
 }
 
-const SUB_SCALE = 0.7;
+const SUB_SCALE = 0.85;
 const SUB_DROP = 0.24;
 
 function fontFor(o: RichOpts, part?: RichPart): string {

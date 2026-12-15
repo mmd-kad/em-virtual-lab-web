@@ -15,7 +15,9 @@ import {
   playing,
   resetPhase,
   setPhaseDeg,
+  setTheta,
   speed,
+  theta,
   togglePlay,
 } from '../state/store';
 import { Slider } from './widgets';
@@ -31,7 +33,10 @@ export function TransportBar(props: { stageRef?: { current: HTMLElement | null }
   const canFullscreen = typeof document !== 'undefined' && !!document.documentElement.requestFullscreen;
 
   const showPhase = (deg: number): void => {
-    if (input.current) input.current.value = String(deg);
+    if (input.current) {
+      input.current.value = String(deg);
+      input.current.style.setProperty('--p', `${(deg / 360) * 100}%`);
+    }
     if (value.current) value.current.textContent = `${deg.toFixed(0)}°`;
   };
 
@@ -80,21 +85,37 @@ export function TransportBar(props: { stageRef?: { current: HTMLElement | null }
         </span>
       </button>
 
-      <div class="tphase">
-        <Slider
-          label={<Rich text={S.common.phase} />}
-          ariaLabel="Phase in degrees"
-          min={0}
-          max={360}
-          step={1}
-          value={0}
-          onInput={(v) => setPhaseDeg(v)}
-          format={(v) => `${v.toFixed(0)}°`}
-          inputRef={input}
-          valueRef={value}
-          manual
-        />
-      </div>
+      {fullscreen && props.variant !== 'panel' ? (
+        <div class="tphase">
+          <Slider
+            label={<Rich text={S.controls.thetaShort} />}
+            ariaLabel={S.a11y.incidenceDegrees}
+            min={0}
+            max={89.9}
+            step={0.1}
+            value={theta.value}
+            onInput={(v) => setTheta(v)}
+            format={(v) => `${v.toFixed(1)}°`}
+            testId="theta-slider-fs"
+          />
+        </div>
+      ) : (
+        <div class="tphase">
+          <Slider
+            label={<Rich text={S.common.phase} />}
+            ariaLabel="Phase in degrees"
+            min={0}
+            max={360}
+            step={1}
+            value={0}
+            onInput={(v) => setPhaseDeg(v)}
+            format={(v) => `${v.toFixed(0)}°`}
+            inputRef={input}
+            valueRef={value}
+            manual
+          />
+        </div>
+      )}
 
       <div class="tspeed" role="group" aria-label={S.transport.speed}>
         {SPEEDS.map((s) => (

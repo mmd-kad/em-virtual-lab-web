@@ -236,6 +236,7 @@ export function Slider(props: {
   inputRef?: { current: HTMLInputElement | null };
   valueRef?: { current: HTMLSpanElement | null };
   ariaLabel?: string;
+  testId?: string;
   /** Manual mode: the DOM owns the value (the animation clock writes it), so the
    *  vnode never carries `value` and a re-render cannot clobber the position. */
   manual?: boolean;
@@ -257,12 +258,17 @@ export function Slider(props: {
         {...(props.manual ? {} : { value: props.value })}
         aria-label={props.ariaLabel !== undefined ? plainText(props.ariaLabel) : undefined}
         aria-valuetext={props.format ? plainText(props.format(props.value)) : undefined}
+        data-testid={props.testId}
+        style={{ '--p': `${(((props.manual ? props.value : props.value) - props.min) / (props.max - props.min)) * 100}%` } as Record<string, string>}
         onInput={(e) => {
           const v = Number((e.currentTarget as HTMLInputElement).value);
           props.onInput(v);
           // In manual mode the read-out is DOM-owned as well: keep it in step with
           // the thumb while dragging (no re-render involved).
-          if (props.manual && props.valueRef?.current) props.valueRef.current.textContent = props.format ? props.format(v) : String(v);
+          if (props.manual) {
+            (e.currentTarget as HTMLInputElement).style.setProperty('--p', `${((v - props.min) / (props.max - props.min)) * 100}%`);
+            if (props.valueRef?.current) props.valueRef.current.textContent = props.format ? props.format(v) : String(v);
+          }
         }}
       />
       <span

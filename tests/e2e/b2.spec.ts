@@ -160,15 +160,22 @@ test('preset chips carry a lesson; sigma units switch', async ({ page }) => {
   await expect(sigmaSel).toHaveValue('mS/m');
 });
 
-test('Brewster tap explains instead of doing nothing', async ({ page }) => {
+test('Brewster button is disabled until a Brewster angle exists', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await gotoAnim(page);
-  const btn = page.locator('[data-testid=controls] button', { hasText: 'Brewster' }).first();
+  const btn = page.locator('[data-testid=controls] button', { hasText: 'Go to Brewster' }).first();
+  const crit = page.locator('[data-testid=controls] button', { hasText: 'Go to critical angle' }).first();
+  // normal-incidence TE air→glass: no Brewster, no critical -> both disabled,
+  // with the reason still readable underneath (pre-B2 behaviour, restored)
+  await expect(btn).toBeDisabled();
+  await expect(crit).toBeDisabled();
+  await expect(page.locator('[data-testid=special-angle-reason]')).toContainText(/Brewster/i);
+  // Brewster preset (p3, TM): the button enables and jumps to theta_B
+  await page.locator('.chip').nth(3).click();
+  await page.waitForTimeout(350);
   await expect(btn).toBeEnabled();
-  // normal-incidence TE air→glass has no Brewster angle: tap shows the reason
   await btn.click();
   await page.waitForTimeout(250);
-  const reason = page.locator('[data-testid=special-angle-reason]');
-  await expect(reason).toBeVisible();
-  await expect(reason).toContainText(/Brewster/i);
+  const theta = page.locator('.field', { hasText: 'Incidence angle' }).locator('input.input').first();
+  expect(Math.abs(Number(await theta.inputValue()) - 56.31)).toBeLessThan(0.05);
 });

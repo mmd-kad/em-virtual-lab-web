@@ -404,12 +404,13 @@ function drawGeometry(ctx: CanvasRenderingContext2D, g: MapGeom, src: MapSource,
   ctx.setLineDash([]);
   ctx.restore();
 
+  const nearNormal = geom.thetaIDeg < 3;
   const pKiStart = { x: xOf(-si * L), y: yOf(-ci * L) };
   const pKrEnd = { x: xOf(si * L), y: yOf(-ci * L) };
   arrow(pKiStart, O, T.overlay);
   arrow(O, pKrEnd, T.overlay);
-  label('*k*_{i}', pKiStart.x - 4, pKiStart.y - 10);
-  label('*k*_{r}', pKrEnd.x + 4, pKrEnd.y - 10);
+  label('*k*_{i}', pKiStart.x + (nearNormal ? -26 : -4), pKiStart.y - 10);
+  label('*k*_{r}', pKrEnd.x + (nearNormal ? 26 : 4), pKrEnd.y - 10);
 
   const hasKt = Number.isFinite(geom.thetaTDeg) && !geom.tir;
   if (hasKt) {
@@ -432,14 +433,20 @@ function drawGeometry(ctx: CanvasRenderingContext2D, g: MapGeom, src: MapSource,
     ctx.stroke();
     ctx.restore();
   };
-  arcTo(pKiStart, -Math.PI / 2, T.overlay);
-  label('*θ*_{i}', O.x - 36, O.y - 30);
-  if (hasKt) {
-    const st = Math.sin(geom.thetaTDeg * rad);
-    const ct = Math.cos(geom.thetaTDeg * rad);
-    const pKtEnd = { x: xOf(st * L), y: yOf(ct * L) };
-    arcTo(pKtEnd, Math.PI / 2, T.accent);
-    label('*θ*_{t}', O.x + st * 46 + 10, O.y + ct * 46 + 4);
+  if (nearNormal) {
+    // collinear rays: arcs are meaningless; park the labels either side
+    label('*θ*_{i}', O.x - 40, O.y - 26);
+    if (hasKt) label('*θ*_{t}', O.x + 40, O.y + 30);
+  } else {
+    arcTo(pKiStart, -Math.PI / 2, T.overlay);
+    label('*θ*_{i}', O.x - 36, O.y - 30);
+    if (hasKt) {
+      const st = Math.sin(geom.thetaTDeg * rad);
+      const ct = Math.cos(geom.thetaTDeg * rad);
+      const pKtEnd = { x: xOf(st * L), y: yOf(ct * L) };
+      arcTo(pKtEnd, Math.PI / 2, T.accent);
+      label('*θ*_{t}', O.x + st * 46 + 10, O.y + ct * 46 + 4);
+    }
   }
 
   // TIR evanescent band (1/e depth δ below the interface)

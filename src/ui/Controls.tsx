@@ -40,7 +40,6 @@ export function Controls(): JSX.Element {
   const S0 = solution.value.S;
   const [unit, setUnit] = useState<(typeof FREQ_UNITS)[number]['value']>('GHz');
   const scale = FREQ_UNITS.find((u) => u.value === unit)?.scale ?? 1e9;
-  const [explainSpecial, setExplainSpecial] = useState(false);
 
   const brewsterOk = !!S0 && Number.isFinite(S0.theta_B_deg);
   const criticalOk = !!S0 && Number.isFinite(S0.theta_c_deg) && S0.mode !== 'pec';
@@ -71,8 +70,8 @@ export function Controls(): JSX.Element {
         </Field>
 
         <Field label={<Rich text={S.controls.freq} />}>
-          <div class="row">
-            <NumField value={P.f_Hz / scale} onCommit={(v) => setFrequency(v * scale)} width="100%" min={1e6 / scale} max={1e11 / scale} stepMode="log" />
+          <div class="row freq-row">
+            <NumField value={P.f_Hz / scale} onCommit={(v) => setFrequency(v * scale)} min={1e6 / scale} max={1e11 / scale} stepMode="log" />
             <Select
               value={unit}
               ariaLabel={S.controls.freqUnit}
@@ -113,33 +112,28 @@ export function Controls(): JSX.Element {
             value={theta.value}
             onInput={(v) => setTheta(v)}
             format={(v) => `${v.toFixed(1)}°`}
+            testId="theta-slider-panel"
           />
         </div>
         <div class="btn-row">
           <Button label={S.common.normalIncidence} onClick={gotoNormal} kind="ghost" />
           <Button
             label={S.common.goBrewster}
-            onClick={() => {
-              if (brewsterOk) gotoBrewster();
-              else setExplainSpecial(true);
-            }}
+            onClick={gotoBrewster}
             kind="ghost"
-            ariaDescribedBy={!brewsterOk ? 'special-angle-reason' : undefined}
+            disabled={!brewsterOk}
             title={brewsterOk && S0 ? `theta_B = ${S0.theta_B_deg.toFixed(3)}° [${S0.theta_B_src}]` : S.common.noBrewster}
           />
           <Button
             label={S.common.goCritical}
-            onClick={() => {
-              if (criticalOk) gotoCritical();
-              else setExplainSpecial(true);
-            }}
+            onClick={gotoCritical}
             kind="ghost"
-            ariaDescribedBy={!criticalOk ? 'special-angle-reason' : undefined}
+            disabled={!criticalOk}
             title={criticalOk && S0 ? `theta_c = ${S0.theta_c_deg.toFixed(3)}°` : S.common.noCritical}
           />
         </div>
         {!brewsterOk || !criticalOk ? (
-          <p class="btn-reason" id="special-angle-reason" data-testid="special-angle-reason" data-explained={explainSpecial ? 'true' : undefined}>
+          <p class="btn-reason" data-testid="special-angle-reason">
             {P.mode === 'pec'
               ? S.common.pecNotApplicable
               : `${!brewsterOk ? S.common.noBrewster : ''}${!brewsterOk && !criticalOk ? ' ' : ''}${!criticalOk ? S.common.noCritical : ''}`}

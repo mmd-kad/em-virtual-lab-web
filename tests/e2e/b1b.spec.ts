@@ -46,7 +46,7 @@ test('landscape phone: rail, map height and 300px drawer', async ({ page }) => {
   await expect(page.locator('.controls-panel')).toHaveAttribute('data-open', 'false');
 });
 
-test('medium: drawer overlays and the content keeps its full width', async ({ page }) => {
+test('medium: drawer takes layout space beside the content', async ({ page }) => {
   await page.setViewportSize({ width: 834, height: 1112 });
   await page.goto('/');
   await page.locator('.map-e').waitFor();
@@ -64,13 +64,13 @@ test('medium: drawer overlays and the content keeps its full width', async ({ pa
       vw: innerWidth,
     };
   });
-  expect(info.pos).toBe('fixed');
+  expect(info.pos).toBe('static'); // layout space, never an overlay (reviewer item 1)
   expect(info.panelW).toBeGreaterThanOrEqual(300);
-  // the content is NOT squeezed by the drawer column any more
-  expect(info.contentW).toBeGreaterThanOrEqual(info.vw - 40);
+  // the content column shrinks by the drawer width instead of sliding under it
+  expect(info.contentW).toBeLessThanOrEqual(info.vw - 300);
+  expect(info.contentW).toBeGreaterThanOrEqual(info.vw - 380);
 
-  // the scrim only dims: tab clicks still work with the drawer open, and the
-  // toggle closes it
+  // tab clicks still work with the drawer open, and the toggle closes it
   await page.locator('[data-testid=tab-media]').click();
   await expect(page.locator('[data-testid=tab-media]')).toHaveAttribute('aria-selected', 'true');
   await page.locator('[data-testid=drawer-toggle]').click();

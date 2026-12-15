@@ -124,18 +124,27 @@ export function drawPlot(canvas: HTMLCanvasElement, o: PlotOpts): PlotArea | nul
   // ---- legend box measured first, so the plot area can make room for it (item 3)
   const legendFont = { size: 11, color: T.text, family: undefined };
   const legendItems = o.series.filter((x) => x.label);
-  const legendW = legendItems.length
-    ? Math.min(
-        w * 0.55,
-        Math.max(...legendItems.map((x) => richTextWidth(ctx, x.label ?? '', legendFont))) + 34,
-      )
-    : 0;
-  const legendH = legendItems.length * 14 + 8;
+  // Legend gets its own strip above the plot area (reviewer polish: the old
+  // in-frame plate at top-right covered the curves approaching the corner).
+  const legendItemW = (label: string): number => 26 + richTextWidth(ctx, label, legendFont) + 10;
+  let legendRows = 1;
+  {
+    let rowW = 0;
+    for (const it of legendItems) {
+      const iw = legendItemW(it.label ?? '');
+      if (rowW > 0 && 54 + rowW + iw > w - 12) {
+        legendRows++;
+        rowW = 0;
+      }
+      rowW += iw;
+    }
+  }
+  const legendH = legendItems.length ? legendRows * 16 + 2 : 0;
 
   const m = {
     l: 54,
-    r: Math.max(12, hasLegend ? 8 : 12),
-    t: o.title ? 24 : 12,
+    r: 12,
+    t: (o.title ? 22 : 6) + legendH + 4,
     b: o.xlabel ? 36 : 24,
   };
   const pw = Math.max(10, w - m.l - m.r);
@@ -337,30 +346,25 @@ export function drawPlot(canvas: HTMLCanvasElement, o: PlotOpts): PlotArea | nul
     ctx.restore();
   }
 
-  // legend: inside the frame, on a translucent plate, never clipped
+  // legend: horizontal strip above the plot area, never covering data
   if (hasLegend) {
-    const bx = m.l + pw - Math.min(legendW, pw - 8) - 6;
-    const by = m.t + 6;
-    const bw = Math.min(legendW, pw - 12);
-    ctx.fillStyle = T.plate;
-    ctx.beginPath();
-    if (typeof ctx.roundRect === 'function') ctx.roundRect(bx, by, bw, legendH, 4);
-    else ctx.rect(bx, by, bw, legendH);
-    ctx.fill();
-    ctx.strokeStyle = T.border;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    let ly = by + 11;
+    let lx = m.l;
+    let ly = (o.title ? 22 : 6) + 11;
     for (const sr of legendItems) {
+      const iw = legendItemW(sr.label ?? '');
+      if (lx > m.l && lx + iw > m.l + pw) {
+        lx = m.l;
+        ly += 16;
+      }
       ctx.strokeStyle = sr.color;
       ctx.lineWidth = 2;
       ctx.setLineDash([]);
       ctx.beginPath();
-      ctx.moveTo(bx + 7, ly - 3);
-      ctx.lineTo(bx + 19, ly - 3);
+      ctx.moveTo(lx, ly - 3);
+      ctx.lineTo(lx + 14, ly - 3);
       ctx.stroke();
-      drawRich(ctx, sr.label ?? '', bx + 23, ly, { size: 11, color: T.text, baseline: 'middle' });
-      ly += 14;
+      drawRich(ctx, sr.label ?? '', lx + 18, ly, { size: 11, color: T.text, baseline: 'middle' });
+      lx += iw;
     }
   }
   return { x0, x1, y0, y1, l: m.l, t: m.t, pw, ph, w, h };

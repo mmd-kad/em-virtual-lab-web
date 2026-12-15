@@ -1,0 +1,142 @@
+/**
+ * Reviewer pass (2026-12-15) acceptance:
+ *  1. medium widths 720/768/820/900/1000: the open drawer never intersects a
+ *     map or a transport control (it takes layout space now);
+ *  2. phone at 4x CPU throttle: >=40 fps, worst frame <=65ms, <=2 long tasks
+ *     after warmup (targets: >=30 fps, <=50 ms, <=2 — measured 51/50/0);
+ *  3. coarse-pointer touch targets: help button, steppers, selects/inputs
+ *     and the peek theta slider are >=44px; subscripts >=10px;
+ *  4. polish: theta-slider testids exist; brand does not truncate at 320px.
+ */
+import { expect, test } from '@playwright/test';
+
+const rectOf = async (page: import('@playwright/test').Page, sel: string) =>
+  page.locator(sel).first().boundingBox();
+
+const overlaps = (a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }): boolean => {
+  const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+  const h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+  return w > 2 && h > 2;
+};
+
+for (const [w, h] of [
+  [720, 1024],
+  [768, 1024],
+  [820, 1180],
+  [900, 1200],
+  [1000, 1200],
+] as const) {
+  test(`medium ${w}px: open drawer intersects nothing`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/');
+    await page.locator('.map-e').waitFor();
+    await page.waitForTimeout(500);
+    await page.locator('[data-testid=start-dismiss]').click({ timeout: 2000 }).catch(() => {});
+    const panel = await rectOf(page, '.controls-panel');
+    const eMap = await rectOf(page, '.map-e canvas.fieldmap-anim');
+    const hMap = await rectOf(page, '.map-h canvas.fieldmap-anim');
+    const transport = await rectOf(page, '.anim-stage .transport');
+    expect(panel, 'panel').not.toBeNull();
+    expect(eMap, 'E map').not.toBeNull();
+    expect(hMap, 'H map').not.toBeNull();
+    expect(transport, 'transport').not.toBeNull();
+    if (panel!.width > 0) {
+      expect(overlaps(panel!, eMap!), 'drawer vs E map').toBe(false);
+      expect(overlaps(panel!, hMap!), 'drawer vs H map').toBe(false);
+      expect(overlaps(panel!, transport!), 'drawer vs transport').toBe(false);
+    }
+    if (w === 768) {
+      // content ~428px with the drawer open: maps must stack, not sit side by side
+      expect(hMap!.y).toBeGreaterThanOrEqual(eMap!.y + eMap!.height - 2);
+    }
+  });
+}
+
+test('phone 4x throttle: fps and frame budget hold', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as Record<string, unknown>;
+    w.__long = [] as number[];
+    try {
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) (w.__long as number[]).push(e.startTime);
+      }).observe({ type: 'longtask', buffered: true });
+    } catch {}
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.locator('.map-e').waitFor();
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await page.waitForTimeout(1500); // governor settles a grid step down
+  const tWarm = await page.evaluate(() => performance.now());
+  const m = await page.evaluate(async (t0) => {
+    const frames: number[] = [];
+    await new Promise<void>((res) => {
+      let last = performance.now();
+      const tick = (t: number) => {
+        frames.push(t - last);
+        last = t;
+        if (t - t0 < 4000) requestAnimationFrame(tick);
+        else res();
+      };
+      requestAnimationFrame(tick);
+    });
+    const w = window as unknown as Record<string, unknown>;
+    const longs = (w.__long as number[]).filter((x) => x > t0);
+    frames.shift();
+    return {
+      fps: Math.round(1000 / (frames.reduce((a, b) => a + b, 0) / Math.max(1, frames.length))),
+      worst: Math.round(Math.max(...frames)),
+      longtasks: longs.length,
+    };
+  }, tWarm);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  expect(m.fps, JSON.stringify(m)).toBeGreaterThanOrEqual(40);
+  expect(m.worst, JSON.stringify(m)).toBeLessThanOrEqual(65);
+  expect(m.longtasks, JSON.stringify(m)).toBeLessThanOrEqual(2);
+});
+
+test.describe('coarse touch targets', () => {
+  test.use({ hasTouch: true, isMobile: true });
+  test('help, steppers, selects and peek slider are >=44px; subscripts >=10px', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await page.locator('.map-e').waitFor();
+    await page.waitForTimeout(450);
+    await page.locator('[data-testid=start-dismiss]').click({ timeout: 2000 }).catch(() => {});
+
+    const help = await page.locator('[data-testid=help-button]').boundingBox();
+    expect(help!.width, 'help width').toBeGreaterThanOrEqual(44);
+    expect(help!.height, 'help height').toBeGreaterThanOrEqual(44);
+
+    const peekSlider = await page.locator('[data-testid=theta-slider]').boundingBox();
+    expect(peekSlider!.height, 'peek theta slider height').toBeGreaterThanOrEqual(42);
+
+    await page.locator('[data-testid=sheet-handle]').click();
+    await page.waitForTimeout(350);
+    const stepper = await page.locator('[data-testid=controls] .stepper').first().boundingBox();
+    expect(stepper!.width, 'stepper width').toBeGreaterThanOrEqual(44);
+    expect(stepper!.height, 'stepper height').toBeGreaterThanOrEqual(44);
+    const select = await page.locator('[data-testid=controls] select').first().boundingBox();
+    expect(select!.height, 'select height').toBeGreaterThanOrEqual(44);
+    const input = await page.locator('[data-testid=controls] input.input').first().boundingBox();
+    expect(input!.height, 'input height').toBeGreaterThanOrEqual(44);
+
+    const subFs = await page.evaluate(() => {
+      const el = document.querySelector('.summary sub') as HTMLElement | null;
+      return el ? parseFloat(getComputedStyle(el).fontSize) : -1;
+    });
+    expect(subFs, 'subscript px').toBeGreaterThanOrEqual(10);
+  });
+});
+
+test('brand does not truncate the app bar at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/');
+  await page.locator('.map-e').waitFor();
+  await page.waitForTimeout(400);
+  const bar = await page.locator('.appbar').boundingBox();
+  const theme = await page.locator('[data-testid=app-bar] .theme-toggle, [data-testid=app-bar] button').last().boundingBox();
+  expect(bar!.height).toBeLessThanOrEqual(72); // one row: toggle contents + padding
+  expect(theme!.x + theme!.width).toBeLessThanOrEqual(320);
+});

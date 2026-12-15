@@ -51,7 +51,7 @@ export function StandingTab(): JSX.Element {
   const compact = useMedia('(max-width: 599px)');
   const areaE = useRef<PlotArea | null>(null);
   const areaH = useRef<PlotArea | null>(null);
-  const instRef = useRef<{ zn: number[]; instE: number[]; instH: number[] }>({ zn: [], instE: [], instH: [] });
+  const instRef = useRef<{ zn: number[]; instE: number[]; instH: number[]; instE2: number[] }>({ zn: [], instE: [], instH: [], instE2: [] });
 
   // While playing, advance the shared clock here too (the Animation tab is
   // unmounted): the instantaneous curve follows φ at ~10 Hz (M-05/B3).
@@ -120,7 +120,33 @@ export function StandingTab(): JSX.Element {
       instH[i] = cH * (vr * Math.cos(phi) - vi * Math.sin(phi));
     }
 
-    instRef.current = { zn, instE, instH };
+    instRef.current = { zn, instE, instH, instE2: [] };
+
+    // transmitted instantaneous (z > 0): phasor tau * exp(-j kz2 z) x component
+    // factor, same Re(u e^-jphi) convention as medium 1 (fields.ts ft)
+    const mul = (p: { re: number; im: number }, q: { re: number; im: number }): { re: number; im: number } => ({
+      re: p.re * q.re - p.im * q.im,
+      im: p.re * q.im + p.im * q.re,
+    });
+    const divEta2 = (c: { re: number; im: number }): { re: number; im: number } => {
+      const d = S0.eta2.re * S0.eta2.re + S0.eta2.im * S0.eta2.im || 1;
+      return { re: (c.re * S0.eta2.re + c.im * S0.eta2.im) / d, im: (c.im * S0.eta2.re - c.re * S0.eta2.im) / d };
+    };
+    const eAmpC = S0.pol === 'TE' ? S0.tau : mul(S0.tau, S0.cos_t);
+    const hAmpC = S0.pol === 'TE' ? divEta2(mul(S0.tau, S0.cos_t)) : divEta2(S0.tau);
+    const instE2: number[] = new Array(W.z2.length);
+    const instH2: number[] = new Array(W.z2.length);
+    for (let i = 0; i < W.z2.length; i++) {
+      const z = W.z2[i]!;
+      const mag = Math.exp(S0.kz2.im * z);
+      const ang = -S0.kz2.re * z;
+      const ft = { re: mag * Math.cos(ang), im: mag * Math.sin(ang) };
+      const pe = mul(eAmpC, ft);
+      const ph2 = mul(hAmpC, ft);
+      instE2[i] = pe.re * Math.cos(phi) - pe.im * Math.sin(phi);
+      instH2[i] = ph2.re * Math.cos(phi) - ph2.im * Math.sin(phi);
+    }
+    instRef.current.instE2 = instE2;
     const partialWave = Number.isFinite(S0.absGamma) && S0.absGamma < 1 - 1e-9;
     const nodeLabel = partialWave ? 'min' : S.standing.nodeShort;
     const antiLabel = partialWave ? 'max' : S.standing.antinodeShort;
@@ -131,9 +157,16 @@ export function StandingTab(): JSX.Element {
       ...W.antinodes.E.map((z) => ({ x: z / lambda1, y: envelopeAt(W.z, W.Eenv, z), color: T.antinode, shape: 'circle' as const, size: 4, label: antiLabel })),
     ];
     const markersH = [
-      ...W.nodes.H.map((z) => ({ x: z / lambda1, y: envelopeAt(W.z, W.Henv, z), color: T.node, shape: 'triangle' as const, size: 4, label: nodeLabel })),
-      ...W.antinodes.H.map((z) => ({ x: z / lambda1, y: envelopeAt(W.z, W.Henv, z), color: T.antinode, shape: 'circle' as const, size: 4, label: antiLabel })),
+      ...W.nodes.H.map((z) => ({ x: z / lambda1, y: envelopeAt(W.z, W.Henv, z) * eta1Abs, color: T.node, shape: 'triangle' as const, size: 4, label: nodeLabel })),
+      ...W.antinodes.H.map((z) => ({ x: z / lambda1, y: envelopeAt(W.z, W.Henv, z) * eta1Abs, color: T.antinode, shape: 'circle' as const, size: 4, label: antiLabel })),
     ];
+
+    const m1 = W.z.map((z, i) => ({ z, i })).filter((d) => d.z <= 0);
+    const zn1 = m1.map((d) => zn[d.i]!);
+    const eEnv1 = m1.map((d) => W.Eenv[d.i]!);
+    const iE1 = m1.map((d) => instE[d.i]!);
+    const hEnv1 = m1.map((d) => W.Henv[d.i]! * eta1Abs);
+    const iH1 = m1.map((d) => instH[d.i]! * eta1Abs);
 
     if (eRef.current) {
       areaE.current = drawPlot(eRef.current, {
@@ -141,10 +174,11 @@ export function StandingTab(): JSX.Element {
           Number.isFinite(W.swr) ? fixed(W.swr, 3) : Number.isNaN(W.swr) ? 'n/a (lossy)' : '∞'
         }`,
         xlabel: '*z* / *λ*_{1}',
-        ylabel: '|*E*|  [V/m]',
+        ylabel: '*E*  [V/m]',
         series: [
-          { x: zn, y: W.Eenv, color: T.e, label: S.standing.envelope },
-          { x: zn, y: instE, color: T.accent, label: S.standing.instantaneous, width: 1.2, dash: [5, 3] },
+          { x: zn1, y: eEnv1, color: T.e, label: S.standing.envelope },
+          { x: zn1, y: eEnv1.map((v) => -v), color: T.e },
+          { x: zn1, y: iE1, color: T.accent, label: S.standing.instantaneous, width: 1.2, dash: [5, 3] },
           ...(W.z2.length
             ? [
                 {
@@ -155,6 +189,10 @@ export function StandingTab(): JSX.Element {
                   dash: [2, 2],
                   width: 1.2,
                 },
+                { x: W.z2.map((z) => z / lambda1), y: instE2, color: T.accent, dash: [5, 3], width: 1.2 },
+                { x: W.z2.map((z) => z / lambda1), y: W.Eenv2.map((v) => -v), color: T.muted, dash: [2, 2], width: 1.2 },
+                { x: W.z2.map((z) => z / lambda1), y: instH2.map((v) => v * eta1Abs), color: T.accent, dash: [5, 3], width: 1.2 },
+                { x: W.z2.map((z) => z / lambda1), y: W.Henv2.map((v) => -v * eta1Abs), color: T.muted, dash: [2, 2], width: 1.2 },
               ]
             : []),
         ],
@@ -167,17 +205,32 @@ export function StandingTab(): JSX.Element {
       areaH.current = drawPlot(hRef.current, {
         title: `Standing wave: dominant *H* (${S0.pol === 'TE' ? '*H*_{x}' : '*H*_{y}'}),  *η*_{1}|*H*| envelope`,
         xlabel: '*z* / *λ*_{1}',
-        ylabel: '*η*_{1}|*H*|  [V/m equivalent]',
+        ylabel: '*η*_{1}*H*  [V/m equiv.]',
         series: [
-          { x: zn, y: W.Henv, color: T.h, label: S.standing.envelope },
-          { x: zn, y: instH, color: T.accent, label: S.standing.instantaneous, width: 1.2, dash: [5, 3] },
+          { x: zn1, y: hEnv1, color: T.h, label: S.standing.envelope },
+          { x: zn1, y: hEnv1.map((v) => -v), color: T.h },
+          { x: zn1, y: iH1, color: T.accent, label: S.standing.instantaneous, width: 1.2, dash: [5, 3] },
           ...(W.z2.length
             ? [
                 {
                   x: W.z2.map((z) => z / lambda1),
-                  y: W.Henv2,
+                  y: W.Henv2.map((v) => v * eta1Abs),
                   color: T.muted,
                   label: S.standing.transmittedH,
+                  dash: [2, 2],
+                  width: 1.2,
+                },
+                {
+                  x: W.z2.map((z) => z / lambda1),
+                  y: instH2.map((v) => v * eta1Abs),
+                  color: T.accent,
+                  dash: [5, 3],
+                  width: 1.2,
+                },
+                {
+                  x: W.z2.map((z) => z / lambda1),
+                  y: W.Henv2.map((v) => -v * eta1Abs),
+                  color: T.muted,
                   dash: [2, 2],
                   width: 1.2,
                 },
@@ -218,9 +271,12 @@ export function StandingTab(): JSX.Element {
   const hoverVals = hover
     ? {
         zn: hover.x,
-        eEnv: envelopeAt(W.z, W.Eenv, hover.x * lambda1),
-        eInst: envelopeAt(W.z, instRef.current.instE, hover.x * lambda1),
-        hEnv: envelopeAt(W.z, W.Henv, hover.x * lambda1),
+        eEnv: hover.x <= 0 ? envelopeAt(W.z, W.Eenv, hover.x * lambda1) : envelopeAt(W.z2, W.Eenv2, hover.x * lambda1),
+        eInst:
+          hover.x <= 0
+            ? envelopeAt(W.z, instRef.current.instE, hover.x * lambda1)
+            : envelopeAt(W.z2, instRef.current.instE2, hover.x * lambda1),
+        hEnv: hover.x <= 0 ? envelopeAt(W.z, W.Henv, hover.x * lambda1) : envelopeAt(W.z2, W.Henv2, hover.x * lambda1),
       }
     : null;
 

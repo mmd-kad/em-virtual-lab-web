@@ -55,6 +55,7 @@ export function SheetChrome(props: { snap: Snap; onCycle: () => void; onDrag: (d
             value={theta.value}
             onInput={(v) => setTheta(v)}
             format={(v) => `${v.toFixed(1)}°`}
+            testId="theta-slider"
           />
         </div>
         <div class="segmented" role="group" aria-label={S.controls.pol}>

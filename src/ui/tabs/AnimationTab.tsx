@@ -293,14 +293,22 @@ export function AnimationTab(): JSX.Element {
   const compactShellRef = useRef(compactShell);
   compactShellRef.current = compactShell;
   const gov = useRef({ ema: 8, idx: 0, lastAdj: 0 });
+  const altRef = useRef(0);
+  const lastPhi = useRef('');
   const stageVisible = useRef(true);
-  const GRID_STEPS = [241, 201, 161, 121];
+  const GRID_STEPS = [241, 201, 181, 161, 121];
 
   useEffect(() => {
     if (stage.current) {
       stage.current.dataset.grid = `${params.value.view.Nx}x${params.value.view.Nz}`;
       const startIdx = GRID_STEPS.indexOf(params.value.view.Nx);
       gov.current.idx = startIdx >= 0 ? startIdx : 0;
+      // phones start one grid step down: 241^2 is oversampled at ~370px wide
+      if (window.matchMedia('(max-width: 599px)').matches && params.value.view.Nx === 241) {
+        gov.current.idx = 2;
+        stage.current.dataset.grid = '181x181';
+        setView({ Nx: 181, Nz: 181 });
+      }
     }
     const io = new IntersectionObserver(
       (es) => {
@@ -335,17 +343,26 @@ export function AnimationTab(): JSX.Element {
       const { e, h, q, geom } = srcRef.current;
       const ph = anim.phase;
       if (withChrome) drawChrome();
-      if (e && eAnim.current) drawMapPixels(eAnim.current, e, ph, { quiver: q, probe: probePx('e'), compactBar: compactShellRef.current });
-      if (h && hAnim.current) drawMapPixels(hAnim.current, h, ph, { quiver: q, probe: probePx('h'), compactBar: compactShellRef.current });
+      // alternate maps per frame when playing: halves the per-frame pixel
+      // work (each map still updates at 30 fps under the 60 fps cap)
+      const turn = altRef.current++ % 2;
+      if (e && eAnim.current && (withChrome || turn === 0))
+        drawMapPixels(eAnim.current, e, ph, { quiver: q, probe: probePx('e'), compactBar: compactShellRef.current });
+      if (h && hAnim.current && (withChrome || turn === 1))
+        drawMapPixels(hAnim.current, h, ph, { quiver: q, probe: probePx('h'), compactBar: compactShellRef.current });
       void geom;
-      if (phiLbl.current) phiLbl.current.textContent = `${(((ph * 180) / Math.PI) % 360).toFixed(0)}°`;
+      const phiTxt = `${(((ph * 180) / Math.PI) % 360).toFixed(0)}°`;
+      if (phiLbl.current && phiTxt !== lastPhi.current) {
+        lastPhi.current = phiTxt;
+        phiLbl.current.textContent = phiTxt;
+      }
       // governor bookkeeping (playing frames only)
       if (anim.playing) {
         const g = gov.current;
         const dt = performance.now() - t0;
         g.ema = g.ema * 0.9 + dt * 0.1;
         const now = t0;
-        if (now - g.lastAdj > 900 && g.ema > 14 && g.idx < GRID_STEPS.length - 1) {
+        if (now - g.lastAdj > 900 && g.ema > 22 && g.idx < GRID_STEPS.length - 1) {
           g.idx += 1;
           g.lastAdj = now;
           const n = GRID_STEPS[g.idx]!;

@@ -105,6 +105,9 @@ test('landscape phone: chips scroll instead of overflowing', async ({ page }) =>
   await page.goto('/');
   await waitShell(page);
   await page.waitForTimeout(300);
+  // the rail drawer starts closed (display:none now) — open it to measure the chips row
+  await page.locator('[data-testid=drawer-toggle]').click();
+  await page.waitForTimeout(400);
   const info = await page.evaluate(() => {
     const c = document.querySelector<HTMLElement>('.chips');
     if (!c) return null;
