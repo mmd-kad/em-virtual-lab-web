@@ -42,3 +42,28 @@
   src: url('../fonts/stix/stix-two-text-greek-italic.woff2') format('woff2');
   unicode-range: U+0370-03FF;
 }
+
+/* Source Serif 4 — Greek letters only (B4 follow-up, fix/greek-font).
+   A warmer, more calligraphic Greek than STIX Two Text, still legible at
+   11-13px canvas sizes (chosen over Noto Serif Display, whose hairlines
+   break up at small sizes, and Noto Serif, which reads blunter). The
+   unicode-range confines it to Greek codepoints, so Latin/math keep using
+   STIX Two Text from the same stack. SIL OFL 1.1 (src/fonts/source4/OFL.txt).
+   Subset to the Greek blocks; variable wght 400-700 kept. */
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../fonts/source4/source-serif4-greek-normal.woff2') format('woff2');
+  unicode-range: U+0370-03FF, U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('../fonts/source4/source-serif4-greek-italic.woff2') format('woff2');
+  unicode-range: U+0370-03FF, U+1F00-1FFF;
+}

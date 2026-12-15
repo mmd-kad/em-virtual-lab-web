@@ -98,7 +98,7 @@ export function canvasTheme(): CanvasTheme {
 
 export const FONT_FAMILY = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
 /** Serif role of the type scale — the canvas draws its labels with it (§5.1). */
-export const FONT_SERIF_STACK = "'STIX Two Text', 'Times New Roman', 'Liberation Serif', Times, serif";
+export const FONT_SERIF_STACK = "'Source Serif 4', 'STIX Two Text', 'Times New Roman', 'Liberation Serif', Times, serif";
 /* Canvas text uses the serif role (§5.1): ticks and labels are numbers and symbols. */
 export const FONT = `12px ${FONT_SERIF_STACK}`;
 export const FONT_SMALL = `11px ${FONT_SERIF_STACK}`;
