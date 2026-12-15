@@ -351,7 +351,7 @@ export const S = {
 
   /** Chip labels for the preset picker: short name + one-line tag (§4.4). */
   presetChips: {
-    p1: { name: 'Air → Glass', tag: 'normal incidence', lesson: 'Partial reflection: Γ = (n₂−n₁)/(n₂+n₁)' },
+    p1: { name: 'Air → Glass', tag: 'normal incidence', lesson: 'Partial reflection: *Γ* = (*η*_{2}−*η*_{1})/(*η*_{2}+*η*_{1}) = (*n*_{1}−*n*_{2})/(*n*_{1}+*n*_{2})' },
     p2: { name: 'Air → Glass', tag: '45° · TE', lesson: 'From 0° the reflected wave grows with θᵢ' },
     p3: { name: 'Air → Glass', tag: 'Brewster · TM', lesson: 'At Brewster angle the TM reflection vanishes' },
     p4: { name: 'Glass → Air', tag: '60° · total reflection', lesson: 'Above θc only an evanescent tail crosses' },
@@ -360,7 +360,7 @@ export const S = {
     p7: { name: 'PEC', tag: '45° · TM', lesson: 'PEC at 45° TM: still total reflection' },
     p8: { name: 'Air → FR-4', tag: 'lossy · *σ* = 0.02 S/m', lesson: 'Lossy FR-4 absorbs and phase-shifts the wave' },
     p9: { name: 'Air → Sea water', tag: 'lossy · *ε*_{r} = 81', lesson: 'Sea water: high εr with strong absorption' },
-    p10: { name: 'Air → Ferrite', tag: 'magnetic · *μ*_{r} = 4', lesson: 'Magnetic medium: η drops, TE Brewster appears' },
+    p10: { name: 'Air → Ferrite', tag: 'magnetic · *μ*_{r} = 4', lesson: 'Magnetic medium: *η*_{2} = √(*μ*_{r}/*ε*_{r})·*η*_{0} rises, TE Brewster appears' },
   } as Record<string, { name: string; tag: string; lesson: string }>,
 
   /** Preset names, copied from the MATLAB app's presetNames list. */

@@ -22,7 +22,7 @@ export const THEORY: Eq[] = [
     note: 'TM',
   },
   {
-    tex: String.raw`R=|\Gamma|^2,\qquad T=|\tau|^2\frac{\eta_1}{\eta_2}\frac{\operatorname{Re}(\cos\theta_t)}{\cos\theta_i},\qquad R+T=1`,
+    tex: String.raw`R=|\Gamma|^2,\qquad T=|\tau|^2\frac{\eta_1}{\eta_2}\frac{\operatorname{Re}(\cos\theta_t)}{\cos\theta_i}\;\text{(lossless)},\qquad R+T=1`,
     note: 'Power',
   },
   {
@@ -38,7 +38,7 @@ export const THEORY: Eq[] = [
     note: 'Total internal reflection',
   },
   {
-    tex: String.raw`(z<0):\quad |E_y|=\left|1+\Gamma e^{+2jk_{z1}z}\right|,\qquad \eta_1|H_y|=\left|1-\Gamma e^{+2jk_{z1}z}\right|`,
+    tex: String.raw`\mathrm{TE}\ (z<0):\ |E_y|=\left|1+\Gamma e^{+2jk_{z1}z}\right|,\quad \eta_1|H_x|=\cos\theta_i\left|1-\Gamma e^{+2jk_{z1}z}\right|\\ \mathrm{TM}\ (z<0):\ \eta_1|H_y|=\left|1-\Gamma e^{+2jk_{z1}z}\right|,\quad |E_x|=\cos\theta_i\left|1+\Gamma e^{+2jk_{z1}z}\right|`,
     note: 'Standing wave',
   },
   {
