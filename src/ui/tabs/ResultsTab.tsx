@@ -13,6 +13,7 @@ import { cxTxt, eng, fixed, g6, phaseTxt } from '../../lib/format';
 import { S } from '../../i18n/en';
 import { params, single, standing, sweep } from '../../state/store';
 import { Button, Card } from '../widgets';
+import { Rich } from '../Rich';
 
 export function ResultsTab(): JSX.Element {
   const S0 = single.value;
@@ -248,7 +249,7 @@ export function ResultsTab(): JSX.Element {
         <div class="theory">
           {(html ?? []).map((eq, i) => (
             <details class="eq" key={i} open={i === 0}>
-              <summary>{eq.note || `${S.results.equation} ${i + 1}`}</summary>
+              <summary><Rich text={eq.note || `${S.results.equation} ${i + 1}`} /></summary>
               <div class="eq-body" dangerouslySetInnerHTML={{ __html: eq.html }} />
             </details>
           ))}

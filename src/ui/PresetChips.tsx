@@ -8,6 +8,7 @@ import { PRESETS } from '../core/presets';
 import { S } from '../i18n/en';
 import { applyPreset, presetId } from '../state/store';
 import { Rich } from './Rich';
+import { plainText } from '../render/rich';
 
 export function PresetChips(): JSX.Element {
   const active = presetId.value;
@@ -33,7 +34,7 @@ export function PresetChips(): JSX.Element {
             type="button"
             class={`chip ${active === p.id ? 'is-active' : ''}`}
             aria-current={active === p.id}
-            title={S.presets[p.id] ?? p.id}
+            title={plainText(S.presets[p.id] ?? p.id)}
             onClick={() => applyPreset(p.id)}
           >
             <b>{chip?.name ?? p.id}</b>

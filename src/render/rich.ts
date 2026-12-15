@@ -125,3 +125,36 @@ export function drawRich(ctx: CanvasRenderingContext2D, s: string, x: number, y:
 export function richTextWidth(ctx: CanvasRenderingContext2D, s: string, o: RichOpts): number {
   return richWidth(ctx, parseRich(s), o);
 }
+
+const SUBS: Record<string, string> = {
+  '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉',
+  '+': '₊', '-': '₋', '=': '₌', i: 'ᵢ', r: 'ᵣ', t: 'ₜ', x: 'ₓ', y: 'ᵧ', n: 'ₙ', a: 'ₐ', e: 'ₑ',
+  o: 'ₒ', u: 'ᵤ', v: 'ᵥ', h: 'ₕ', k: 'ₖ', l: 'ₗ', m: 'ₘ', p: 'ₚ', s: 'ₛ',
+};
+const SUPS: Record<string, string> = {
+  '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹',
+  '+': '⁺', '-': '⁻', '=': '⁼', i: 'ⁱ', n: 'ⁿ', x: 'ˣ', a: 'ᵃ', e: 'ᵉ', o: 'ᵒ', u: 'ᵘ', v: 'ᵛ',
+};
+
+/**
+ * Markup → plain Unicode text for contexts that cannot typeset Rich markup:
+ * <option> labels, aria-labels and title attributes. `*E*_{y}` → `Eᵧ`,
+ * `*λ*_{0}` → `λ₀`, stray asterisks dropped. Unmappable sub/superscripts
+ * fall back to `_x` / `^x` so nothing is silently lost.
+ */
+export function plainText(s: string): string {
+  const mapRun = (txt: string, table: Record<string, string>, prefix: string): string => {
+    const chars = [...txt];
+    return chars.every((c) => table[c] !== undefined)
+      ? chars.map((c) => table[c]).join('')
+      : prefix + txt;
+  };
+  return parseRich(s)
+    .map((part) => {
+      if (part.sub) return mapRun(part.text, SUBS, '_');
+      if (part.sup) return mapRun(part.text, SUPS, '^');
+      return part.text;
+    })
+    .join('')
+    .replaceAll('*', '');
+}

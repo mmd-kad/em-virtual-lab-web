@@ -8,11 +8,16 @@ import type { ComponentChildren, JSX } from 'preact';
 import { revision } from '../state/store';
 import { S } from '../i18n/en';
 import { Rich } from './Rich';
+import { plainText } from '../render/rich';
+
+/** String labels are Rich-markup carriers: typeset them; JSX passes through. */
+const richOr = (v: ComponentChildren): ComponentChildren =>
+  typeof v === 'string' ? <Rich text={v} /> : v;
 
 export function Card(props: { title?: string; children: ComponentChildren; class?: string }): JSX.Element {
   return (
     <section class={`card ${props.class ?? ''}`}>
-      {props.title ? <h2 class="card-title">{props.title}</h2> : null}
+      {props.title ? <h2 class="card-title">{richOr(props.title)}</h2> : null}
       <div class="card-body">{props.children}</div>
     </section>
   );
@@ -21,9 +26,9 @@ export function Card(props: { title?: string; children: ComponentChildren; class
 export function Field(props: { label: ComponentChildren; children: ComponentChildren; hint?: string; class?: string }): JSX.Element {
   return (
     <label class={`field ${props.class ?? ''}`}>
-      <span class="field-label">{props.label}</span>
+      <span class="field-label">{richOr(props.label)}</span>
       {props.children}
-      {props.hint ? <span class="field-hint">{props.hint}</span> : null}
+      {props.hint ? <span class="field-hint"><Rich text={props.hint} /></span> : null}
     </label>
   );
 }
@@ -39,12 +44,12 @@ export function Select<T extends string>(props: {
     <select
       class="input"
       value={props.value}
-      aria-label={props.ariaLabel}
+      aria-label={props.ariaLabel !== undefined ? plainText(props.ariaLabel) : undefined}
       onChange={(e) => props.onChange((e.currentTarget as HTMLSelectElement).value as T)}
     >
       {props.options.map((o) => (
         <option key={o.value} value={o.value}>
-          {o.label}
+          {plainText(o.label)}
         </option>
       ))}
     </select>
@@ -159,7 +164,7 @@ export function NumField(props: {
 
   return (
     <span class="numfield" style={props.width ? { flexBasis: props.width } : undefined}>
-      {props.label ? <span class="field-label">{props.label}</span> : null}
+      {props.label ? <span class="field-label"><Rich text={props.label} /></span> : null}
       <span class="numfield-row">
         <button
           type="button"
@@ -197,7 +202,7 @@ export function NumField(props: {
             }
           }}
         />
-        {props.suffix ? <span class="suffix">{props.suffix}</span> : null}
+        {props.suffix ? <span class="suffix">{plainText(props.suffix)}</span> : null}
         <button
           type="button"
           class="stepper"
@@ -239,7 +244,7 @@ export function Slider(props: {
   const inputEl = props.inputRef ?? local;
   return (
     <div class="slider-row">
-      {props.label ? <span class="field-label">{props.label}</span> : null}
+      {props.label ? <span class="field-label">{richOr(props.label)}</span> : null}
       <input
         ref={(el) => {
           inputEl.current = el;
@@ -250,8 +255,8 @@ export function Slider(props: {
         max={props.max}
         step={props.step}
         {...(props.manual ? {} : { value: props.value })}
-        aria-label={props.ariaLabel}
-        aria-valuetext={props.format ? props.format(props.value) : undefined}
+        aria-label={props.ariaLabel !== undefined ? plainText(props.ariaLabel) : undefined}
+        aria-valuetext={props.format ? plainText(props.format(props.value)) : undefined}
         onInput={(e) => {
           const v = Number((e.currentTarget as HTMLInputElement).value);
           props.onInput(v);
@@ -281,7 +286,7 @@ export function Toggle(props: { label: ComponentChildren; checked: boolean; onCh
         disabled={props.disabled}
         onChange={(e) => props.onChange((e.currentTarget as HTMLInputElement).checked)}
       />
-      <span>{props.label}</span>
+      <span>{richOr(props.label)}</span>
     </label>
   );
 }
@@ -300,13 +305,13 @@ export function Button(props: {
     <button
       type="button"
       class={`btn ${props.kind ?? ''} ${props.active ? 'is-active' : ''}`}
-      title={props.title}
-      aria-label={props.ariaLabel}
+      title={props.title !== undefined ? plainText(props.title) : undefined}
+      aria-label={props.ariaLabel !== undefined ? plainText(props.ariaLabel) : undefined}
       aria-describedby={props.ariaDescribedBy}
       disabled={props.disabled}
       onClick={props.onClick}
     >
-      {props.label}
+      {richOr(props.label)}
     </button>
   );
 }
@@ -316,7 +321,7 @@ export function Stat(props: { label: ComponentChildren; value: ComponentChildren
     <div class="stat">
       <span class="stat-label">{typeof props.label === 'string' ? <Rich text={props.label} /> : props.label}</span>
       <span class="stat-value mono">{props.value}</span>
-      {props.hint ? <span class="stat-hint">{props.hint}</span> : null}
+      {props.hint ? <span class="stat-hint"><Rich text={props.hint} /></span> : null}
     </div>
   );
 }

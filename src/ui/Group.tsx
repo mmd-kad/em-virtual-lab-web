@@ -5,6 +5,7 @@
  */
 import { useState } from 'preact/hooks';
 import type { ComponentChildren, JSX } from 'preact';
+import { Rich } from './Rich';
 
 export function Group(props: {
   title: string;
@@ -17,7 +18,7 @@ export function Group(props: {
   if (!props.collapsible) {
     return (
       <section class="group">
-        <h2 class="group-title">{props.title}</h2>
+        <h2 class="group-title"><Rich text={props.title} /></h2>
         <div class="group-body">{props.children}</div>
       </section>
     );
@@ -31,7 +32,7 @@ export function Group(props: {
           setOpen(!open);
         }}
       >
-        <span>{props.title}</span>
+        <span><Rich text={props.title} /></span>
         <span class="chev" aria-hidden="true">
           {open ? '\u2212' : '+'}
         </span>

@@ -280,19 +280,19 @@ export function StandingTab(): JSX.Element {
           <table class="table">
             <thead>
               <tr>
-                <th>{S.standing.tableType}</th>
-                <th>{S.standing.tableZ}</th>
+                <th><Rich text={S.standing.tableType} /></th>
+                <th><Rich text={S.standing.tableZ} /></th>
                 <th>
                   <Rich text={S.standing.tableZn} />
                 </th>
-                <th>{S.standing.tableField}</th>
+                <th><Rich text={S.standing.tableField} /></th>
               </tr>
             </thead>
             <tbody>
               {rows.length ? (
                 rows.map((r, i) => (
                   <tr key={i}>
-                    <td>{r.type}</td>
+                    <td><Rich text={r.type} /></td>
                     <td class="mono">{g6(r.z)}</td>
                     <td class="mono">{fixed(r.zn, 4)}</td>
                     <td class="mono">{r.field}</td>
@@ -306,7 +306,7 @@ export function StandingTab(): JSX.Element {
             </tbody>
           </table>
             </div>
-            {partial ? <p class="hint">{S.standing.partial}</p> : null}
+            {partial ? <p class="hint"><Rich text={S.standing.partial} /></p> : null}
           </details>
         </Card>
 
@@ -331,7 +331,7 @@ export function StandingTab(): JSX.Element {
               <b>{phaseTxt(S0.phaseGamma_deg)}</b>
             </div>
             <div>
-              <span>k_z1</span>
+              <span><Rich text="*k*_{z1}" /></span>
               <b>{cxTxt(W.kz1.re, W.kz1.im)} rad/m</b>
             </div>
             <div>
@@ -345,11 +345,11 @@ export function StandingTab(): JSX.Element {
             {S0.is_PEC ? (
               <>
                 <div>
-                  <span>|J_s|</span>
+                  <span><Rich text="*|J|*_{s}" /></span>
                   <b>{g6(Math.abs(W.Js))} A/m</b>
                 </div>
                 <div>
-                  <span>ρ_s</span>
+                  <span><Rich text="*ρ*_{s}" /></span>
                   <b>{Number.isFinite(W.rho_s) ? `${g6(W.rho_s)} C/m²` : '0 (TE: no normal E)'}</b>
                 </div>
               </>
