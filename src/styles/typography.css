@@ -21,11 +21,20 @@
   --sp-6: 24px;
 
   --fs-label: 12px;
-  --fs-help: 12.5px;
-  --fs-value: 14.5px;
-  --fs-headline: 18px;
+  --fs-help: 13px;
+  --fs-value: 15px;
+  --fs-headline: 17px;
   --fs-title: 20px;
   --fs-card: 13px;
+  --fs-display: 28px;
+
+  /* radius + motion (rework R1): soft surfaces, calm transitions */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --dur-1: 220ms;
+  --dur-2: 420ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   --te: #4ea1ff;
   --tm: #ff9d4e;
@@ -40,72 +49,91 @@
 
 :root,
 :root[data-theme='dark'] {
-  --bg: #051e1f;
-  --panel: #0a2e30;
-  --panel-alt: #106061;
-  --raised: #155254;
-  --text: #e9f5f3;
-  --muted: #bdd8d2;
-  --border: #173f42;
-  --accent: #5b9bd5;
+  --bg: #061a1c;
+  --panel: #0b2729;
+  --panel-alt: #0e3236;
+  --raised: #133b3f;
+  --text: #e9f4f1;
+  --muted: #a8c4be;
+  --muted-2: #84a89f;
+  --border-strong: #3e7e86;
+  --border: #173a3d;
+  --accent: #63a0d4;
   --accent-dim: #2e6b8a;
   --warn: #ff6b6b;
   --warn-bg: #2e1f24;
   /* Ink used on accent-filled surfaces: dark on the bright green (12:1),
      white on the deep green of the light theme (6.8:1). */
   --accent-ink: #04161c;
-  --canvas-bg: #0a2e30;
-  --canvas-text: #e9f5f3;
-  --canvas-muted: #bdd8d2;
-  --canvas-grid: #123c3f;
-  --canvas-axis: #2e6b6e;
-  --plate: rgba(4, 26, 28, 0.82);
+  --canvas-bg: #0b2729;
+  --canvas-text: #e9f4f1;
+  --canvas-muted: #a8c4be;
+  --canvas-grid: #113034;
+  --canvas-axis: #2b5f63;
+  --plate: rgba(3, 20, 22, 0.84);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.28);
+  --shadow-2: 0 2px 6px rgba(0, 0, 0, 0.35), 0 18px 44px rgba(0, 0, 0, 0.42);
+  --shadow-3: 0 -10px 36px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow: var(--shadow-2);
   color-scheme: dark;
 }
 
 @media (prefers-color-scheme: light) {
   :root:not([data-theme='dark']) {
-    --bg: #f6f1e5;
-    --panel: #fffdf6;
-    --panel-alt: #efe7d6;
-    --raised: #e9e2cf;
-    --text: #22312c;
-    --muted: #55665c;
-    --border: #ddd3bd;
+    --bg: #f6f1e7;
+    --panel: #fffefa;
+    --panel-alt: #f1ebdd;
+    --raised: #eae3d2;
+    --text: #1e2a26;
+    --muted: #4f6157;
+    --border: #e0d6c2;
+  --border-strong: #6f8570;
+    --muted-2: #5c6f65;
+    --border-strong: #6f8570;
     --accent: #0c6b5e;
-    --accent-dim: #bcd8ce;
+    --accent-dim: #deede6;
     --warn: #b3261e;
     --warn-bg: #fdecec;
     --accent-ink: #ffffff;
-    --canvas-bg: #fffdf6;
-    --canvas-text: #22312c;
-    --canvas-muted: #55665c;
-    --canvas-grid: #e3dac6;
-    --canvas-axis: #a99e86;
-    --plate: rgba(255, 253, 246, 0.88);
+    --canvas-bg: #fffefa;
+    --canvas-text: #1e2a26;
+    --canvas-muted: #4f6157;
+    --canvas-grid: #e7dfcd;
+    --canvas-axis: #b3a888;
+    --plate: rgba(255, 254, 250, 0.9);
+    --shadow-1: 0 1px 2px rgba(30, 42, 38, 0.05), 0 4px 16px rgba(30, 42, 38, 0.06);
+    --shadow-2: 0 2px 6px rgba(30, 42, 38, 0.07), 0 18px 44px rgba(30, 42, 38, 0.1);
+    --shadow-3: 0 -10px 36px rgba(30, 42, 38, 0.16), 0 2px 8px rgba(30, 42, 38, 0.07);
+    --shadow: var(--shadow-2);
     color-scheme: light;
   }
 }
 
 :root[data-theme='light'] {
-  --bg: #f6f1e5;
-  --panel: #fffdf6;
-  --panel-alt: #efe7d6;
-  --raised: #e9e2cf;
-  --text: #22312c;
-  --muted: #55665c;
-  --border: #ddd3bd;
+  --bg: #f6f1e7;
+  --panel: #fffefa;
+  --panel-alt: #f1ebdd;
+  --raised: #eae3d2;
+  --text: #1e2a26;
+  --muted: #4f6157;
+  --border: #e0d6c2;
+  --muted-2: #5c6f65;
+  --border-strong: #6f8570;
   --accent: #0c6b5e;
-  --accent-dim: #bcd8ce;
+  --accent-dim: #deede6;
   --warn: #b3261e;
   --warn-bg: #fdecec;
   --accent-ink: #ffffff;
-  --canvas-bg: #fffdf6;
-  --canvas-text: #22312c;
-  --canvas-muted: #55665c;
-  --canvas-grid: #e3dac6;
-  --canvas-axis: #a99e86;
-  --plate: rgba(255, 253, 246, 0.88);
+  --canvas-bg: #fffefa;
+  --canvas-text: #1e2a26;
+  --canvas-muted: #4f6157;
+  --canvas-grid: #e7dfcd;
+  --canvas-axis: #b3a888;
+  --plate: rgba(255, 254, 250, 0.9);
+    --shadow-1: 0 1px 2px rgba(30, 42, 38, 0.05), 0 4px 16px rgba(30, 42, 38, 0.06);
+    --shadow-2: 0 2px 6px rgba(30, 42, 38, 0.07), 0 18px 44px rgba(30, 42, 38, 0.1);
+    --shadow-3: 0 -10px 36px rgba(30, 42, 38, 0.16), 0 2px 8px rgba(30, 42, 38, 0.07);
+    --shadow: var(--shadow-2);
   color-scheme: light;
 }
 
@@ -374,4 +402,13 @@ sub,
 sup {
   font-size: max(10px, 0.72em);
   line-height: 0;
+}
+
+/* Rework R1: tabular figures wherever numbers line up in columns. */
+.numfield input,
+.summary .v,
+.stat-v,
+table td,
+table th {
+  font-variant-numeric: tabular-nums;
 }

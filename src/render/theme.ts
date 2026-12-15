@@ -32,15 +32,15 @@ export interface Palette {
 }
 
 const DARK: Palette = {
-  bg: '#051e1f',
-  panel: '#0a2e30',
-  panelAlt: '#106061',
-  text: '#e9f5f3',
-  muted: '#bdd8d2',
-  grid: '#123c3f',
-  axis: '#2e6b6e',
-  border: '#173f42',
-  accent: '#5b9bd5',
+  bg: '#061a1c',
+  panel: '#0b2729',
+  panelAlt: '#0e3236',
+  text: '#e9f4f1',
+  muted: '#a8c4be',
+  grid: '#113034',
+  axis: '#2b5f63',
+  border: '#173a3d',
+  accent: '#63a0d4',
   te: '#4ea1ff',
   tm: '#ff9d4e',
   e: '#4ea1ff',
@@ -52,18 +52,18 @@ const DARK: Palette = {
   thetaC: '#f472b6',
   overlay: 'rgba(255, 255, 255, 0.95)',
   overlaySoft: 'rgba(255, 255, 255, 0.75)',
-  plate: 'rgba(4, 26, 28, 0.82)',
+  plate: 'rgba(3, 20, 22, 0.84)',
 };
 
 const LIGHT: Palette = {
-  bg: '#f6f1e5',
-  panel: '#fffdf6',
-  panelAlt: '#efe7d6',
-  text: '#22312c',
-  muted: '#55665c',
-  grid: '#e3dac6',
-  axis: '#a99e86',
-  border: '#ddd3bd',
+  bg: '#f6f1e7',
+  panel: '#fffefa',
+  panelAlt: '#f1ebdd',
+  text: '#1e2a26',
+  muted: '#4f6157',
+  grid: '#e7dfcd',
+  axis: '#b3a888',
+  border: '#e0d6c2',
   accent: '#0c6b5e',
   te: '#1f6fd0',
   tm: '#c2660a',
@@ -76,7 +76,7 @@ const LIGHT: Palette = {
   thetaC: '#c02a6e',
   overlay: 'rgba(20, 26, 38, 0.85)',
   overlaySoft: 'rgba(20, 26, 38, 0.6)',
-  plate: 'rgba(255, 253, 246, 0.88)',
+  plate: 'rgba(255, 254, 250, 0.9)',
 };
 
 /** Live palette — mutate, do not reassign, so every importer sees the change. */

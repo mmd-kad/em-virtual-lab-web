@@ -8,51 +8,20 @@
      <720     phone: header, tabs, E map, sticky transport, H map, summary, controls
    */
 
+/* Design tokens (colors, type scale, radius, motion, shadows) live in
+   src/styles/typography.css — the single source of truth loaded after this
+   file. Only structural constants stay here. */
 :root {
-  --bg: #051e1f;
-  --panel: #0a2e30;
-  --panel-alt: #106061;
-  --raised: #155254;
-  --text: #e9f5f3;
-  --muted: #bdd8d2;
-  --border: #173f42;
-  --accent: #5b9bd5;
-  --accent-dim: #2e6b8a;
-  --te: #4ea1ff;
-  --tm: #ff9d4e;
-  --warn: #ff6b6b;
-  --warn-bg: #2a1b22;
   --radius: 10px;
   --radius-sm: 8px;
   --touch: 44px;
   --nav-h: 60px;
-  --accent-ink: #04161c;
-  --border-strong: #35808a;
-  --focus: #7dd3fc;
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-2: 0 10px 28px rgba(0, 0, 0, 0.4);
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
   color-scheme: dark;
 }
 
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #f6f1e5;
-    --panel: #fffdf6;
-    --panel-alt: #efe7d6;
-    --raised: #e7edf6;
-    --text: #22312c;
-    --muted: #55665c;
-    --border: #ddd3bd;
-    --accent: #0c6b5e;
-    --accent-ink: #ffffff;
-    --border-strong: #75876f;
-    --focus: #0369a1;
-    --shadow-1: 0 1px 2px rgba(15, 23, 42, 0.12);
-    --shadow-2: 0 10px 28px rgba(15, 23, 42, 0.18);
-    --accent-dim: #b7e5d3;
-    --warn-bg: #fdecec;
-    --warn: #b3261e;
     color-scheme: light;
   }
 }
@@ -2442,7 +2411,7 @@ details.eq > summary {
 
 /* V-06 (B4): one global focus ring, >=3:1 against both backgrounds. */
 :focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 

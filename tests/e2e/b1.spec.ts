@@ -165,9 +165,9 @@ test.describe('B-14 theme round-trip', () => {
       meta: document.querySelector('meta[name="theme-color"]')?.getAttribute('content'),
     }));
     expect(after.theme).toBe('light');
-    expect(after.bg.toLowerCase()).toBe('#f6f1e5');
+    expect(after.bg.toLowerCase()).toBe('#f6f1e7');
     expect(after.stored).toBe('light');
-    expect(after.meta?.toLowerCase()).toBe('#f6f1e5');
+    expect(after.meta?.toLowerCase()).toBe('#f6f1e7');
     await page.reload();
     await page.locator('.theme-toggle').waitFor();
     expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('light');
