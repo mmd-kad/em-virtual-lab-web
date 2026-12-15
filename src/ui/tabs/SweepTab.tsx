@@ -24,6 +24,7 @@ interface PlotDef {
   ylabel: string;
   series: Array<{ x: number[]; y: number[]; color: string; label: string }>;
   vlines: Array<{ x: number; color: string; label?: string; dash?: number[] }>;
+  ylim?: [number, number];
 }
 
 const scalar = (v: number | number[]): number => (Array.isArray(v) ? (v[0] ?? NaN) : v);
@@ -91,11 +92,12 @@ export function SweepTab(): JSX.Element {
             {
               title: `${S.sweep.phaseGamma}`,
               ylabel: 'deg',
+              ylim: [-195, 195],
               series: [
                 { x: th, y: C.phaseGamma_TE_deg, color: T.te, label: 'TE' },
                 { x: th, y: C.phaseGamma_TM_deg, color: T.tm, label: 'TM' },
               ],
-              vlines: withTheta([]),
+              vlines: withTheta([...brewsterTE(), ...brewsterTM(), ...vThetaC]),
             },
             {
               title: '|*τ*|(*θ*)',
@@ -104,16 +106,17 @@ export function SweepTab(): JSX.Element {
                 { x: th, y: absTauTE, color: T.te, label: 'TE' },
                 { x: th, y: absTauTM, color: T.tm, label: 'TM' },
               ],
-              vlines: withTheta([]),
+              vlines: withTheta([...brewsterTE(), ...brewsterTM(), ...vThetaC]),
             },
             {
               title: `${S.sweep.phaseTau}`,
               ylabel: 'deg',
+              ylim: [-195, 195],
               series: [
                 { x: th, y: C.STE.phasetau_deg, color: T.te, label: 'TE' },
                 { x: th, y: C.STM.phasetau_deg, color: T.tm, label: 'TM' },
               ],
-              vlines: withTheta([]),
+              vlines: withTheta([...brewsterTE(), ...brewsterTM(), ...vThetaC]),
             },
           ]
         : [
@@ -133,7 +136,7 @@ export function SweepTab(): JSX.Element {
                 { x: th, y: C.TE.T, color: T.te, label: 'TE' },
                 { x: th, y: C.TM.T, color: T.tm, label: 'TM' },
               ],
-              vlines: withTheta(vThetaC),
+              vlines: withTheta([...brewsterTE(), ...brewsterTM(), ...vThetaC]),
             },
           ];
 
@@ -159,7 +162,8 @@ export function SweepTab(): JSX.Element {
         xlabel: S.sweep.thetaAxis,
         ylabel: p.ylabel,
         xlim: [0, 90],
-        series: p.series.filter((s) => visible(s.label)).map((s) => ({ ...s, width: 1.5 })),
+        ylim: p.ylim,
+        series: p.series.filter((s) => visible(s.label)).map((s) => ({ ...s, width: 1.8, label: undefined })),
         vlines: p.vlines,
         crosshairX: hover?.th,
       });

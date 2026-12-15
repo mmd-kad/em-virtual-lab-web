@@ -2843,3 +2843,36 @@ details.eq > summary {
   opacity: 0.42;
   cursor: not-allowed;
 }
+
+/* === Rework R6: quiet DOM legend toggles for Sweep === */
+.legend-toggle {
+  min-height: var(--touch);
+  padding: 0 14px;
+  background: var(--panel-alt);
+}
+
+.legend-toggle.is-on {
+  color: var(--text);
+  background: var(--panel);
+}
+
+.legend-toggle[aria-pressed='false'] {
+  opacity: 0.55;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+
+/* Rework R6b: sweep charts fit the hero viewport; export is tertiary */
+.sweep-tab canvas.plot {
+  height: clamp(240px, 34vh, 340px);
+}
+
+.sweep-chart .btn {
+  padding: 4px 10px;
+  font-size: var(--fs-label);
+}
