@@ -49,28 +49,27 @@
 
 :root,
 :root[data-theme='dark'] {
-  --bg: #061a1c;
-  --panel: #0b2729;
-  --panel-alt: #0e3236;
-  --raised: #133b3f;
-  --text: #e9f4f1;
-  --muted: #a8c4be;
-  --muted-2: #84a89f;
-  --border-strong: #3e7e86;
-  --border: #173a3d;
-  --accent: #63a0d4;
-  --accent-dim: #2e6b8a;
-  --warn: #ff6b6b;
-  --warn-bg: #2e1f24;
-  /* Ink used on accent-filled surfaces: dark on the bright green (12:1),
-     white on the deep green of the light theme (6.8:1). */
-  --accent-ink: #04161c;
-  --canvas-bg: #0b2729;
-  --canvas-text: #e9f4f1;
-  --canvas-muted: #a8c4be;
-  --canvas-grid: #113034;
-  --canvas-axis: #2b5f63;
-  --plate: rgba(3, 20, 22, 0.84);
+  --bg: #000000;
+  --panel: #0b0b0c;
+  --panel-alt: #171717;
+  --raised: #212121;
+  --text: #fafafa;
+  --muted: #a1a1a1;
+  --muted-2: #8f8f8f;
+  --border-strong: #5f5f5f;
+  --border: #262626;
+  --accent: #4693ff;
+  --accent-dim: #14365e;
+  --warn: #ff6467;
+  --warn-bg: #2a1718;
+  /* Ink on accent fills: near-black on dashboard blue #4693FF (6.5:1). */
+  --accent-ink: #020b14;
+  --canvas-bg: #0b0b0c;
+  --canvas-text: #fafafa;
+  --canvas-muted: #a1a1a1;
+  --canvas-grid: #1c1c1e;
+  --canvas-axis: #3a3a3c;
+  --plate: rgba(0, 0, 0, 0.85);
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.28);
   --shadow-2: 0 2px 6px rgba(0, 0, 0, 0.35), 0 18px 44px rgba(0, 0, 0, 0.42);
   --shadow-3: 0 -10px 36px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.3);
