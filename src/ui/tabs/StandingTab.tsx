@@ -150,15 +150,13 @@ export function StandingTab(): JSX.Element {
     const partialWave = Number.isFinite(S0.absGamma) && S0.absGamma < 1 - 1e-9;
     const nodeLabel = partialWave ? 'min' : S.standing.nodeShort;
     const antiLabel = partialWave ? 'max' : S.standing.antinodeShort;
-    const vlinesE = W.nodes.E.map((z) => ({ x: z / lambda1, color: T.node, dash: [3, 3] }));
-    const vlinesH = W.nodes.H.map((z) => ({ x: z / lambda1, color: T.node, dash: [3, 3] }));
     const markersE = [
-      ...W.nodes.E.map((z) => ({ x: z / lambda1, y: envelopeAt(W.z, W.Eenv, z), color: T.node, shape: 'triangle' as const, size: 4, label: nodeLabel })),
-      ...W.antinodes.E.map((z) => ({ x: z / lambda1, y: envelopeAt(W.z, W.Eenv, z), color: T.antinode, shape: 'circle' as const, size: 4, label: antiLabel })),
+      ...W.nodes.E.map((z, i) => ({ x: z / lambda1, y: envelopeAt(W.z, W.Eenv, z), color: T.node, shape: 'ring' as const, size: 4.5, label: i === 0 ? nodeLabel : undefined })),
+      ...W.antinodes.E.map((z, i) => ({ x: z / lambda1, y: envelopeAt(W.z, W.Eenv, z), color: T.antinode, shape: 'circle' as const, size: 3.5, label: i === 0 ? antiLabel : undefined })),
     ];
     const markersH = [
-      ...W.nodes.H.map((z) => ({ x: z / lambda1, y: envelopeAt(W.z, W.Henv, z) * eta1Abs, color: T.node, shape: 'triangle' as const, size: 4, label: nodeLabel })),
-      ...W.antinodes.H.map((z) => ({ x: z / lambda1, y: envelopeAt(W.z, W.Henv, z) * eta1Abs, color: T.antinode, shape: 'circle' as const, size: 4, label: antiLabel })),
+      ...W.nodes.H.map((z, i) => ({ x: z / lambda1, y: envelopeAt(W.z, W.Henv, z) * eta1Abs, color: T.node, shape: 'ring' as const, size: 4.5, label: i === 0 ? nodeLabel : undefined })),
+      ...W.antinodes.H.map((z, i) => ({ x: z / lambda1, y: envelopeAt(W.z, W.Henv, z) * eta1Abs, color: T.antinode, shape: 'circle' as const, size: 3.5, label: i === 0 ? antiLabel : undefined })),
     ];
 
     const m1 = W.z.map((z, i) => ({ z, i })).filter((d) => d.z <= 0);
@@ -176,9 +174,9 @@ export function StandingTab(): JSX.Element {
         xlabel: '*z* / *λ*_{1}',
         ylabel: '*E*  [V/m]',
         series: [
-          { x: zn1, y: eEnv1, color: T.e, label: S.standing.envelope },
-          { x: zn1, y: eEnv1.map((v) => -v), color: T.e },
-          { x: zn1, y: iE1, color: T.accent, label: S.standing.instantaneous, width: 1.2, dash: [5, 3] },
+          { x: zn1, y: eEnv1, color: T.e, label: S.standing.envelope, width: 2.4 },
+          { x: zn1, y: eEnv1.map((v) => -v), color: T.e, width: 2.4 },
+          { x: zn1, y: iE1, color: T.accent, label: S.standing.instantaneous, width: 1.6, dash: [5, 3] },
           ...(W.z2.length
             ? [
                 {
@@ -196,7 +194,7 @@ export function StandingTab(): JSX.Element {
               ]
             : []),
         ],
-        vlines: vlinesE,
+        vlines: [{ x: 0, color: T.axis, label: 'z = 0', dash: [2, 3] }],
         markers: markersE,
         crosshairX: hover?.x,
       });
@@ -207,9 +205,9 @@ export function StandingTab(): JSX.Element {
         xlabel: '*z* / *λ*_{1}',
         ylabel: '*η*_{1}*H*  [V/m equiv.]',
         series: [
-          { x: zn1, y: hEnv1, color: T.h, label: S.standing.envelope },
-          { x: zn1, y: hEnv1.map((v) => -v), color: T.h },
-          { x: zn1, y: iH1, color: T.accent, label: S.standing.instantaneous, width: 1.2, dash: [5, 3] },
+          { x: zn1, y: hEnv1, color: T.h, label: S.standing.envelope, width: 2.4 },
+          { x: zn1, y: hEnv1.map((v) => -v), color: T.h, width: 2.4 },
+          { x: zn1, y: iH1, color: T.accent, label: S.standing.instantaneous, width: 1.6, dash: [5, 3] },
           ...(W.z2.length
             ? [
                 {
@@ -237,7 +235,7 @@ export function StandingTab(): JSX.Element {
               ]
             : []),
         ],
-        vlines: vlinesH,
+        vlines: [{ x: 0, color: T.axis, label: 'z = 0', dash: [2, 3] }],
         markers: markersH,
         crosshairX: hover?.x,
       });

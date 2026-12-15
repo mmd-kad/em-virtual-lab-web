@@ -46,7 +46,7 @@ export interface Marker {
   x: number;
   y: number;
   color: string;
-  shape?: 'circle' | 'triangle' | 'square';
+  shape?: 'circle' | 'triangle' | 'square' | 'ring';
   size?: number;
   /** Short Rich-markup label drawn above the marker (node/antinode). */
   label?: string;
@@ -196,12 +196,14 @@ export function drawPlot(canvas: HTMLCanvasElement, o: PlotOpts): PlotArea | nul
   const yt = niceTicks(y0, y1, Math.max(3, Math.round(ph / 46)));
   for (const v of yt) {
     const py = sy(v);
+    ctx.globalAlpha = 0.55;
     ctx.strokeStyle = T.grid;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(m.l, py);
     ctx.lineTo(m.l + pw, py);
     ctx.stroke();
+    ctx.globalAlpha = 1;
     ctx.fillStyle = T.muted;
     ctx.fillText(trimNum(v), m.l - 6, py);
   }
@@ -210,11 +212,13 @@ export function drawPlot(canvas: HTMLCanvasElement, o: PlotOpts): PlotArea | nul
   const xt = niceTicks(x0, x1, Math.max(3, Math.round(pw / 70)));
   for (const v of xt) {
     const px = sx(v);
+    ctx.globalAlpha = 0.55;
     ctx.strokeStyle = T.grid;
     ctx.beginPath();
     ctx.moveTo(px, m.t);
     ctx.lineTo(px, m.t + ph);
     ctx.stroke();
+    ctx.globalAlpha = 1;
     ctx.fillStyle = T.muted;
     ctx.fillText(trimNum(v), px, m.t + ph + 5);
   }
@@ -291,7 +295,14 @@ export function drawPlot(canvas: HTMLCanvasElement, o: PlotOpts): PlotArea | nul
     ctx.strokeStyle = T.bg;
     ctx.lineWidth = 1;
     ctx.beginPath();
-    if (mk.shape === 'triangle') {
+    if (mk.shape === 'ring') {
+      ctx.arc(px, py, r, 0, 2 * Math.PI);
+      ctx.fillStyle = T.panel;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      continue;
+    } else if (mk.shape === 'triangle') {
       ctx.moveTo(px, py - r - 1);
       ctx.lineTo(px + r + 1, py + r);
       ctx.lineTo(px - r - 1, py + r);

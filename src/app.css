@@ -2814,3 +2814,32 @@ details.eq > summary {
   background: var(--accent-dim);
   border-color: var(--accent);
 }
+
+/* === Rework R5: Standing Wave hero plots + extrema card === */
+.standing-tab canvas.plot {
+  height: clamp(300px, 58vh, 540px);
+}
+
+.standing-tab details.group-collapsible {
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--panel);
+  box-shadow: var(--shadow-1);
+  padding: 8px 20px 16px;
+}
+
+/* Rework R5b: quiet chart-tools row, clearer disabled state */
+.chart-tools {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.chart-tools .btn {
+  flex: 0 0 auto;
+}
+
+.btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
