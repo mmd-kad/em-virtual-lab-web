@@ -94,6 +94,16 @@ test('live region announces results and presets', async ({ page }) => {
   await page.locator('.chip').nth(3).click();
   await page.waitForTimeout(250);
   await expect(page.locator('[data-testid=live-region]')).toContainText('Air');
+  await page.waitForTimeout(1000); // let the debounced summary flush first
+  // play state is announced too (rework R8); blur the chip first so Space
+  // reaches the global shortcut instead of re-clicking the focused chip
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(300);
+  await expect(page.locator('[data-testid=live-region]')).toContainText('Paused');
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(300);
+  await expect(page.locator('[data-testid=live-region]')).toContainText('Playing');
 });
 
 for (const theme of ['dark', 'light'] as const) {

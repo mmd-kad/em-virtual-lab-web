@@ -10,8 +10,9 @@ machine-local paths and credential locations.
   <https://github.com/mmd-kad/em-virtual-lab>
 - Web port (this repo): <https://github.com/mmd-kad/em-virtual-lab-web>
 - Live site: https://lab.electromagnetism.workers.dev — the deployment of
-  `main` at the B6 commit; the B7 docs/CI commit sits on top. CI and Deploy
-  jobs are green on every push (repository secrets are configured).
+  the latest `main` (B1a–B7 UI/UX programme, reviewer pass, and the frontend
+  rework R1–R8). CI (typecheck, lint, unit, golden/fuzz parity, Playwright
+  e2e) and Deploy jobs are green on every push (secrets configured).
 
 ## What is done and verified
 

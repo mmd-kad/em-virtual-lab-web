@@ -99,6 +99,8 @@ export const S = {
     incidenceDegrees: 'Incidence angle in degrees',
     skip: 'Skip to simulation',
     liveSummary: 'θi = {theta}°, |Γ| = {gamma}, R = {r}',
+    playingAnnounce: 'Playing',
+    pausedAnnounce: 'Paused',
     tableRegion: 'Data table',
   },
 

@@ -2997,3 +2997,8 @@ details.eq > summary {
     inset-inline-end: 12px;
   }
 }
+
+/* Rework R8: formula boxes must not overflow vertically by rounding px */
+.eq-body {
+  padding-block: 3px;
+}

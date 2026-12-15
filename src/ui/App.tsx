@@ -124,9 +124,13 @@ export function App(): JSX.Element {
     const off2 = presetId.subscribe((id) => {
       if (id) put(S.presetChips[id]?.name ?? id);
     });
+    const off3 = playing.subscribe((p) => {
+      put(p ? S.a11y.playingAnnounce : S.a11y.pausedAnnounce);
+    });
     return () => {
       off1();
       off2();
+      off3();
       window.clearTimeout(timer);
     };
   }, []);

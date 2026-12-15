@@ -32,12 +32,14 @@ export function ResultsTab(): JSX.Element {
     const sync = (): void => {
       const nodes = root.current?.querySelectorAll<HTMLElement>('.eq-body, .table-scroll') ?? [];
       nodes.forEach((el) => {
-        const overflows = el.scrollWidth > el.clientWidth + 1;
+        const overflows =
+          el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
         el.tabIndex = overflows ? 0 : -1;
         el.classList.toggle('is-scrollable', overflows);
       });
     };
     sync();
+    void document.fonts?.ready.then(sync);
     const ro = new ResizeObserver(sync);
     if (root.current) ro.observe(root.current);
     window.addEventListener('resize', sync);
