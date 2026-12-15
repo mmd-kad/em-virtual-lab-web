@@ -39,9 +39,9 @@ test('desktop animation sustains >=50 fps while playing', async ({ page }) => {
 test('docs exist with live link, screenshots and validation numbers', () => {
   const readme = read('README.md');
   expect(readme).toContain('https://lab.electromagnetism.workers.dev');
-  expect(readme).toContain('docs/img/phone.png');
-  expect(existsSync(join(root, 'docs/img/phone.png'))).toBe(true);
-  expect(existsSync(join(root, 'docs/img/laptop.png'))).toBe(true);
+  expect(readme).toContain('docs/img/mobile.png');
+  expect(existsSync(join(root, 'docs/img/mobile.png'))).toBe(true);
+  expect(existsSync(join(root, 'docs/img/hero-desktop.png'))).toBe(true);
   for (const f of ['docs/ARCHITECTURE.md', 'docs/VALIDATION.md', 'docs/THEORY_MAP.md']) {
     expect(read(f).length, f).toBeGreaterThan(500);
   }
