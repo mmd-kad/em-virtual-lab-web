@@ -26,7 +26,7 @@ import { IconExitFullscreen, IconFullscreen, IconPause, IconPlay, IconReset } fr
 
 const SPEEDS = [0.25, 0.5, 1, 2];
 
-export function TransportBar(props: { stageRef?: { current: HTMLElement | null }; variant?: 'docked' | 'panel' }): JSX.Element {
+export function TransportBar(props: { stageRef?: { current: HTMLElement | null }; variant?: 'docked' | 'panel'; extra?: JSX.Element }): JSX.Element {
   const input = useRef<HTMLInputElement>(null);
   const value = useRef<HTMLSpanElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
@@ -132,6 +132,8 @@ export function TransportBar(props: { stageRef?: { current: HTMLElement | null }
           </button>
         ))}
       </div>
+
+      {props.extra ?? null}
 
       {canFullscreen && props.variant !== 'panel' ? (
         <button

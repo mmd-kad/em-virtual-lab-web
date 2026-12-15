@@ -427,46 +427,61 @@ export function AnimationTab(): JSX.Element {
   return (
     <div class="tab-body anim-tab">
       <div class="anim-controls">
-        <details class="display-group">
-          <summary class="display-summary">{S.animation.display}</summary>
-          <div class="display-body">
-        <Field label={S.animation.waves}>
-          <div class="row wrap gap-sm">
-            <Toggle
-              label={
-                <>
-                  <span class="dot dot-incident" aria-hidden="true" />
-                  {S.animation.incident}
-                </>
-              }
-              checked={P.view.show_incident}
-              onChange={(v) => setView({ show_incident: v })}
-            />
-            <Toggle
-              label={
-                <>
-                  <span class="dot dot-reflected" aria-hidden="true" />
-                  {S.animation.reflected}
-                </>
-              }
-              checked={P.view.show_reflected}
-              onChange={(v) => setView({ show_reflected: v })}
-            />
-            <Toggle
-              label={
-                <>
-                  <span class="dot dot-transmitted" aria-hidden="true" />
-                  {S.animation.transmitted}
-                </>
-              }
-              checked={P.view.show_transmitted}
-              onChange={(v) => setView({ show_transmitted: v })}
-            />
+        <div class="wave-bar">
+          <div class="wave-chips" role="group" aria-label={S.animation.waves}>
+            <button
+              type="button"
+              class="wave-chip"
+              aria-pressed={P.view.show_incident}
+              onClick={() => setView({ show_incident: !P.view.show_incident })}
+            >
+              <span class="dot dot-incident" aria-hidden="true" />
+              {S.animation.incident}
+            </button>
+            <button
+              type="button"
+              class="wave-chip"
+              aria-pressed={P.view.show_reflected}
+              onClick={() => setView({ show_reflected: !P.view.show_reflected })}
+            >
+              <span class="dot dot-reflected" aria-hidden="true" />
+              {S.animation.reflected}
+            </button>
+            <button
+              type="button"
+              class="wave-chip"
+              aria-pressed={P.view.show_transmitted}
+              onClick={() => setView({ show_transmitted: !P.view.show_transmitted })}
+            >
+              <span class="dot dot-transmitted" aria-hidden="true" />
+              {S.animation.transmitted}
+            </button>
           </div>
-        </Field>
+          
+        </div>
+      </div>
 
-        <div class="display-subhead">{S.animation.advanced}</div>
-        <div class="row wrap gap-sm">
+      <div class="anim-body">
+        <div class="anim-stage" ref={stage}>
+          <div class="map-cell map-e" data-testid="field-map-e">
+            <canvas ref={eChrome} class="fieldmap fieldmap-chrome" aria-hidden="true" />
+            <canvas
+              ref={eAnim}
+              class="fieldmap fieldmap-anim"
+              role="img"
+              aria-label={mapAria('E')}
+              onPointerDown={onProbeDown('e')}
+              onPointerMove={onProbeMove('e')}
+              onPointerUp={onProbeUp}
+              onPointerCancel={onProbeUp}
+              onDblClick={resetWin}
+            />
+            {probeCard('e')}
+          </div>
+          <TransportBar stageRef={stage} extra={<details class="adv-pop">
+            <summary class="adv-summary">{S.animation.advanced}</summary>
+            <div class="adv-panel">
+              <div class="row wrap gap-sm">
           <Toggle
             label={S.animation.quiver}
             checked={P.view.quiver}
@@ -491,29 +506,9 @@ export function AnimationTab(): JSX.Element {
               width="90px"
             />
           </Field>
-        </div>
-          </div>
-        </details>
-      </div>
-
-      <div class="anim-body">
-        <div class="anim-stage" ref={stage}>
-          <div class="map-cell map-e" data-testid="field-map-e">
-            <canvas ref={eChrome} class="fieldmap fieldmap-chrome" aria-hidden="true" />
-            <canvas
-              ref={eAnim}
-              class="fieldmap fieldmap-anim"
-              role="img"
-              aria-label={mapAria('E')}
-              onPointerDown={onProbeDown('e')}
-              onPointerMove={onProbeMove('e')}
-              onPointerUp={onProbeUp}
-              onPointerCancel={onProbeUp}
-              onDblClick={resetWin}
-            />
-            {probeCard('e')}
-          </div>
-          <TransportBar stageRef={stage} />
+              </div>
+            </div>
+          </details>} />
           <div class="map-cell map-h" data-testid="field-map-h">
             <canvas ref={hChrome} class="fieldmap fieldmap-chrome" aria-hidden="true" />
             <canvas

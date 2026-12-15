@@ -135,13 +135,14 @@ test.describe('coarse pointers', () => {
   });
 });
 
-test('display group is collapsed by default', async ({ page }) => {
+test('wave chips are visible; advanced popover is collapsed by default', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await gotoAnim(page);
-  const adv = page.locator('.anim-controls details.display-group');
+  await expect(page.locator('.wave-chip[aria-pressed="true"]')).toHaveCount(3);
+  const adv = page.locator('details.adv-pop');
   await expect(adv).toHaveCount(1);
   await expect(adv).not.toHaveAttribute('open', /.*/);
-  await adv.locator('summary.display-summary').click();
+  await adv.locator('summary.adv-summary').click();
   await expect(adv).toHaveAttribute('open', '');
 });
 

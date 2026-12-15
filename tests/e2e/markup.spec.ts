@@ -60,7 +60,7 @@ test('no raw markup on any tab (desktop)', async ({ page }) => {
     await page.waitForTimeout(350);
     if (tabs[i] === 'animation') {
       // expose the component pickers / window / quiver labels
-      await page.locator('.anim-controls details.display-group summary').first().click().catch(() => {});
+      await page.locator('.adv-pop summary').first().click().catch(() => {});
       await page.waitForTimeout(200);
     }
     if (tabs[i] === 'results') {
