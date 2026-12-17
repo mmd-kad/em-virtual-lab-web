@@ -149,3 +149,30 @@ test('brand does not truncate the app bar at 320px', async ({ page }) => {
   expect(bar!.height).toBeLessThanOrEqual(72); // one row: toggle contents + padding
   expect(theme!.x + theme!.width).toBeLessThanOrEqual(320);
 });
+
+test('start card never covers the live panel or the transport bar (QA m1)', async ({ page }) => {
+  for (const size of [
+    { width: 1440, height: 900 },
+    { width: 1280, height: 800 },
+    { width: 1024, height: 768 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.goto('/');
+    await page.evaluate(() => window.localStorage.removeItem('emlab.hasVisited'));
+    await page.reload();
+    await page.locator('.map-e').waitFor();
+    await page.waitForTimeout(500);
+    const card = await page.locator('[data-testid=start-card]').boundingBox();
+    expect(card, `${size.width}px: card visible`).not.toBeNull();
+    // The map area is the one surface the card may sit on (it explains the
+    // controls that drive it); the read-outs and the transport may not be covered.
+    for (const sel of ['.live-panel', '.anim-stage .transport']) {
+      const box = await page.locator(sel).first().boundingBox();
+      if (!box) continue;
+      const overlapX = Math.max(0, Math.min(card!.x + card!.width, box.x + box.width) - Math.max(card!.x, box.x));
+      const overlapY = Math.max(0, Math.min(card!.y + card!.height, box.y + box.height) - Math.max(card!.y, box.y));
+      expect(overlapX * overlapY, `${size.width}px: card ∩ ${sel}`).toBe(0);
+    }
+    await page.locator('[data-testid=start-dismiss]').click();
+  }
+});

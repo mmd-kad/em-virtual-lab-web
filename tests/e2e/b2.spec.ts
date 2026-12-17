@@ -43,6 +43,38 @@ test('invalid text is kept and flagged, not reverted', async ({ page }) => {
   await expect(freq).toHaveValue('2');
 });
 
+test('Reset drops rejected field text and its flag (QA m2)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.locator('.map-e').waitFor();
+  await page.waitForTimeout(400);
+  await page.locator('[data-testid=start-dismiss]').click().catch(() => {});
+  const freq = page.locator('[data-testid=controls] input.input').first();
+  await freq.click();
+  await freq.fill('abc');
+  await freq.blur();
+  await expect(freq).toHaveAttribute('aria-invalid', 'true');
+  await page.locator('[data-testid=controls] .btn', { hasText: 'Reset to defaults' }).click();
+  await page.waitForTimeout(300);
+  await expect(freq).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(freq).not.toHaveValue('abc');
+});
+
+test('the θ box and its slider read the same precision (QA m8)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.locator('.map-e').waitFor();
+  await page.waitForTimeout(400);
+  await page.locator('[data-testid=start-dismiss]').click().catch(() => {});
+  await page.locator('.chip', { hasText: 'Glass → Air' }).first().click();
+  await page.waitForTimeout(500);
+  await page.locator('[data-testid=controls] .btn', { hasText: 'critical' }).click();
+  await page.waitForTimeout(400);
+  const box = await page.locator('.field', { hasText: 'Incidence angle' }).locator('input.input').first().inputValue();
+  const label = (await page.locator('.field-theta-slider .slider-value').first().innerText()).trim();
+  expect(label).toBe(`${box}°`);
+});
+
 test('steppers: logarithmic on frequency, linear on theta', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await gotoAnim(page);

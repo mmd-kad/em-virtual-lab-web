@@ -10,8 +10,9 @@ import type { JSX } from 'preact';
 import { buildReport } from '../../lib/report';
 import { THEORY } from '../../lib/theory';
 import { cxTxt, eng, fixed, g6, phaseTxt } from '../../lib/format';
+import { complexThetaT, constPhaseAngleDeg } from '../../lib/angles';
 import { S } from '../../i18n/en';
-import { params, single, standing, sweep } from '../../state/store';
+import { bothPol, params, single, standing, sweep } from '../../state/store';
 import { Button, Card } from '../widgets';
 import { Rich } from '../Rich';
 
@@ -127,7 +128,15 @@ export function ResultsTab(): JSX.Element {
   };
 
   const swr = W ? (Number.isFinite(W.swr) ? fixed(W.swr, 4) : Number.isNaN(W.swr) ? 'n/a' : '∞') : '—';
-  const thetaT = S0.is_PEC ? '—' : S0.is_TIR ? S.status.evanescent : `${fixed(S0.theta_t_deg, 3)}°`;
+  // M1: a lossy medium 2 has no real θt — report the constant-phase direction
+  // instead of a bare "NaN°".
+  const thetaT = S0.is_PEC
+    ? '—'
+    : S0.is_TIR
+      ? S.status.evanescent
+      : complexThetaT(S0)
+        ? `${fixed(constPhaseAngleDeg(S0), 3)}° (const. phase)`
+        : `${fixed(S0.theta_t_deg, 3)}°`;
 
   const groups: Array<{ title: string; rows: Array<[string, string]> }> = [
     {
@@ -137,10 +146,17 @@ export function ResultsTab(): JSX.Element {
         ['η₁ [Ω]', cxTxt(S0.eta1.re, S0.eta1.im, 4)],
         ['λ₁', eng(S0.lambda1, 'm')],
         ['α₁ [Np/m]', g6(S0.att1)],
-        ['n₂', cxTxt(S0.n2.re, S0.n2.im, 4)],
-        ['η₂ [Ω]', cxTxt(S0.eta2.re, S0.eta2.im, 4)],
-        ['λ₂', eng(S0.lambda2, 'm')],
-        ['α₂ [Np/m]', g6(S0.att2)],
+        // A PEC has no medium 2 to describe: n₂ = Inf and α₂ = NaN are the
+        // core's honest values, not something to print (m3).
+        ...(S0.is_PEC
+          ? ([['Medium 2', S.controls.modePec]] as Array<[string, string]>)
+          : ([
+              ['n₂', cxTxt(S0.n2.re, S0.n2.im, 4)],
+              ['η₂ [Ω]', cxTxt(S0.eta2.re, S0.eta2.im, 4)],
+              ['λ₂', eng(S0.lambda2, 'm')],
+              ['α₂ [Np/m]', g6(S0.att2)],
+            ] as Array<[string, string]>)),
+
       ],
     },
     {
@@ -215,18 +231,17 @@ export function ResultsTab(): JSX.Element {
     });
     return best;
   })();
+  const B = bothPol.value;
   const liveFor = (note: string): string | null => {
     const n = note.trim().toLowerCase();
     const f3 = (v: number | undefined): string => (v === undefined || !Number.isFinite(v) ? '—' : fixed(v, 3));
     if (n.startsWith('snell')) return `θi = ${f3(S0.theta_i_deg)}° · θt = ${thetaT}`;
-    if (note.trim() === 'TE')
-      return sweepNi >= 0
-        ? `|Γ|TE = ${f3(C!.absGamma_TE[sweepNi])} · arg ΓTE = ${f3(C!.phaseGamma_TE_deg[sweepNi])}° · |τ|TE = ${f3(Math.hypot(C!.TE.tau[sweepNi]!.re, C!.TE.tau[sweepNi]!.im))}`
-        : null;
-    if (note.trim() === 'TM')
-      return sweepNi >= 0
-        ? `|Γ|TM = ${f3(C!.absGamma_TM[sweepNi])} · arg ΓTM = ${f3(C!.phaseGamma_TM_deg[sweepNi])}° · |τ|TM = ${f3(Math.hypot(C!.TM.tau[sweepNi]!.re, C!.TM.tau[sweepNi]!.im))}`
-        : null;
+    // m4: exact values at θi, not the nearest 0.5° sweep point, so the formula
+    // panel and the headline coefficients round the same way.
+    if (note.trim() === 'TE' && B)
+      return `|Γ|TE = ${f3(B.TE.absGamma)} · arg ΓTE = ${f3(B.TE.phaseGamma_deg)}° · |τ|TE = ${f3(B.TE.abstau)}`;
+    if (note.trim() === 'TM' && B)
+      return `|Γ|TM = ${f3(B.TM.absGamma)} · arg ΓTM = ${f3(B.TM.phaseGamma_deg)}° · |τ|TM = ${f3(B.TM.abstau)}`;
     if (n.startsWith('power')) return `R = ${f3(S0.R)} · T = ${f3(S0.T)} · R+T = ${f3(S0.RplusT)}`;
     if (n.startsWith('brewster'))
       return `θB TE = ${sweepNi >= 0 ? f3(C!.theta_B_TE_deg as number) + '°' : '—'} · θB TM = ${sweepNi >= 0 ? f3(C!.theta_B_TM_deg as number) + '°' : '—'}`;
@@ -237,7 +252,9 @@ export function ResultsTab(): JSX.Element {
     if (n.startsWith('standing')) return `SWR = ${swr} · arg Γ = ${phaseTxt(S0.phaseGamma_deg)}`;
     if (n.startsWith('perfect')) return S0.is_PEC && W ? `|Js| = ${g6(Math.abs(W.Js))} A/m` : 'PEC mode: Γ = −1, τ = 0';
     if (n.startsWith('lossy') || n.startsWith('attenuation'))
-      return `α₁ = ${g6(S0.att1)} · α₂ = ${g6(S0.att2)} Np/m`;
+      return S0.is_PEC
+        ? `α₁ = ${g6(S0.att1)} Np/m · medium 2: perfect conductor`
+        : `α₁ = ${g6(S0.att1)} · α₂ = ${g6(S0.att2)} Np/m`;
     return null;
   };
 

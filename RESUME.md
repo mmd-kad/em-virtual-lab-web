@@ -55,6 +55,54 @@ machine-local paths and credential locations.
   deploy, `/`, the JS and CSS assets are byte-identical (sha256) to the
   local build of the same commit.
 
+## Post-B7 QA pass (QA report of 2026-12-17)
+
+An external QA pass over the deployed build (desktop 1920×959, both themes)
+found no physics errors and no blockers; every fix below is UI/display only,
+`src/core/**`, the golden fixtures and the fuzz suites are untouched.
+
+- **M1 (lossy refraction angle).** `theta_t_deg` is NaN by design when sin θt is
+  complex, and the panels printed `undefined°` / `NaN°`. They now report the
+  direction of the **constant-phase planes**, atan2(Re kx, Re kz2), labelled
+  `θt (const. phase)` in the strip, the Live values panel and the Results table,
+  with the same number in the copied text report. The field map's k_t ray is
+  drawn along that direction too (it used to disappear in lossy media).
+- **M2 (extrema table).** H rows sat on the η₁|H| scale under a `|field| [SI]`
+  header. The header is now `|field| [V/m]`, every H row is labelled
+  `η₁|H| …`, a footnote states the scale, H-maximum rows exist, and all four
+  kinds are listed. The values are **analytic** (1 − |Γ|, 1 + |Γ| scaled by
+  |cE| / η₁|cH|), so a maximum is exactly 1.20000 rather than the sampled
+  1.19985 and a near-critical node is exactly 1 − |Γ|.
+- **m1 (start card).** It used to float over the Live values panel and the
+  transport bar (and over the app bar on a phone), swallowing clicks meant for
+  the panels. It now lives inside `.anim-stage` and anchors to the top-right of
+  the map area — the surface it is about — never over the read-outs, the
+  transport, a tab body or the app bar (guarded by a spec at 1024/1280/1440).
+- **m2 (Reset).** A rejected field text ("abc") survived "Reset to defaults".
+  Whole-state commands (Reset, a preset, a material, Swap) bump `editsReset`,
+  and a flagged field drops its text and flag then; a plain rejected edit still
+  survives (C-04, still spec'd).
+- **m3 (raw notation).** `*σ*` in the Live values heading went through Rich; the
+  component menu showed `E_z` (Unicode has no subscript z) and is now plain
+  `Ez`/`Hz`/`|E|`; a PEC no longer prints `n₂ = Inf` / `α₂ = NaN` in the Results
+  table or `α₂ = NaN` in the formula panel. The markup spec now also fails on
+  raw-notation fallbacks (`_[A-Za-z]`, `^[0-9]`), which caught a literal `k_z1`
+  in the Standing Wave notes.
+- **m4/m5/m7/m8 (minor).** The formula panel's TE/TM lines use exact solves at
+  the current angle (`bothPol`) instead of the nearest 0.5° sweep point, so they
+  agree with the headline at Brewster; a θ change drops a stale sweep cursor
+  read-out; the in-plane quiver is drawn over a |E| map as well (it needed a
+  signed component map before) and only on the E map, where the in-plane field
+  lives; the θ box and its slider now print the same six significant digits
+  (41.8103), so a computed shortcut no longer disagrees with the slider label.
+- Regression specs added: `b3` (extrema exactness + scale, lossy const-phase),
+  `b2` (Reset clears rejected text, θ precision), `review` (start card never
+  covers the read-outs or the transport), `markup` (raw-notation fallbacks).
+- Still open from that report: QA on a real 390px phone (touch targets, above
+  the fold) — the automated 390px gates pass; the service-worker
+  "new version available — reload" prompt the report suggested already ships
+  (`S.pwa.updateAvailable` via `virtual:pwa-register`).
+
 ## Deployment history
 
 - Deploy 1 (2026-12-13): the initial port.

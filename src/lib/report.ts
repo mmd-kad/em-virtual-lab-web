@@ -78,6 +78,9 @@ export function buildReport(S: ScalarSolve, W: StandingWave | null): string[] {
     L.push(
       `theta_t            = complex (attenuated medium: sin(theta_t) = ${cxTxt(S.sin_t.re, S.sin_t.im)}, no real refraction angle)`,
     );
+    L.push(
+      `theta_t (const phase) = ${g6((Math.atan2(S.kx.re, S.kz2.re) * 180) / Math.PI)} deg (direction of the constant-phase planes)`,
+    );
   } else {
     L.push(`${pad('theta_t')}= ${g6(S.theta_t_deg)} deg (Snell)`);
   }

@@ -5,7 +5,7 @@
  */
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren, JSX } from 'preact';
-import { revision } from '../state/store';
+import { editsReset, revision } from '../state/store';
 import { S } from '../i18n/en';
 import { Rich } from './Rich';
 import { plainText } from '../render/rich';
@@ -56,12 +56,15 @@ export function Select<T extends string>(props: {
   );
 }
 
+// Six significant digits everywhere: a computed shortcut such as the critical
+// angle (41.810315°) then reads the same in the box and on the slider (m8),
+// and no panel shows a number the strip rounds differently.
 const fmtText = (v: number): string => {
   if (Number.isNaN(v)) return '';
   if (v === 0) return '0';
   const a = Math.abs(v);
-  if (a >= 1e5 || a < 1e-3) return v.toExponential(6).replace(/\.?0+e/, 'e').replace('e+', 'e');
-  return String(Number(v.toPrecision(8)));
+  if (a >= 1e5 || a < 1e-3) return v.toExponential(4).replace(/\.?0+e/, 'e').replace('e+', 'e');
+  return String(Number(v.toPrecision(6)));
 };
 
 export function NumField(props: {
@@ -89,13 +92,24 @@ export function NumField(props: {
   // nothing silently reverts to the stored value (C-04). External store
   // changes re-sync only a clean, blurred field — a rejected edit survives
   // until the user corrects it.
+  //
+  // The one exception is a whole-state command (Reset, a preset, a material,
+  // Swap): those bump editsReset, and a field still showing rejected text drops
+  // it then — otherwise "Reset to defaults" left "abc" flagged in the box (m2).
+  const epoch = editsReset.value;
+  const seenEpoch = useRef(epoch);
   useEffect(() => {
-    if (error !== null) return;
-    if (document.activeElement === ref.current) return;
+    const forced = epoch !== seenEpoch.current;
+    seenEpoch.current = epoch;
+    if (!forced) {
+      if (error !== null) return;
+      if (document.activeElement === ref.current) return;
+    }
+    setError(null);
     const v = fmtText(props.value);
     setText(v);
     if (ref.current) ref.current.value = v;
-  }, [props.value, revision.value, error]);
+  }, [props.value, revision.value, error, epoch]);
 
   const parse = (raw: string): number => {
     const s = raw.trim();

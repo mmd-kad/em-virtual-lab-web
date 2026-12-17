@@ -12,6 +12,9 @@ const scan = async (page: Page): Promise<string[]> =>
     const bad: string[] = [];
     const check = (where: string, text: string): void => {
       if (text.includes('*') || text.includes('_{')) bad.push(`${where}: ${text.slice(0, 140)}`);
+      // QA m3: plainText cannot map some symbols (no Unicode subscript z), so a
+      // fallback like "E_z" or "10^3" is a raw-notation leak too.
+      else if (/_[A-Za-z]|\^[0-9]/.test(text)) bad.push(`${where} (raw notation): ${text.slice(0, 140)}`);
     };
     // visible text nodes (skips display:none subtrees and KaTeX's hidden MathML)
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);

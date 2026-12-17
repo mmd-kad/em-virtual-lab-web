@@ -3054,11 +3054,31 @@ details.eq > summary {
   width: 100%;
 }
 
-@media (min-width: 1024px) {
+/* m1: the onboarding card used to float over the bottom-right corner of the
+   viewport (Live values panel + transport bar) or, on a phone, over the app bar.
+   It now lives inside `.anim-stage` and anchors to the top-right of the MAP area:
+   it explains the controls that drive the maps, so the maps are the surface it
+   may sit on — never the read-outs, the transport bar, a tab body or the app
+   bar, where it also swallowed clicks meant for the panels. */
+.anim-stage {
+  position: relative;
+}
+
+.start-card {
+  top: 8px;
+  inset-inline-end: 8px;
+  max-width: min(320px, calc(100% - 16px));
+}
+
+/* Short viewports (landscape phones): the steps would reach the transport bar. */
+@media (max-height: 560px) {
+  .start-card ol {
+    display: none;
+  }
+
   .start-card {
-    top: auto;
-    bottom: 12px;
-    inset-inline-end: 12px;
+    max-height: calc(100% - 16px);
+    overflow: auto;
   }
 }
 

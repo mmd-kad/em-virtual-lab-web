@@ -285,8 +285,11 @@ function drawPixelsInternal(
   const yOf = (z: number): number => g.t + ((z - src.zMin) / zSpan) * g.ph;
   const xOf = (x: number): number => g.l + ((x - src.xMin) / (src.xMax - src.xMin)) * g.pw;
 
-  // ---- quiver (in-plane E, TM only) — phase dependent, hence pixel layer
-  if (opts.quiver && src.signed) {
+  // ---- quiver (in-plane E, TM only) — phase dependent, hence pixel layer.
+  // The arrows carry their own direction, so they are drawn over a |E| map as
+  // well: requiring a signed component map hid them exactly when the reader was
+  // looking at |E| with near-normal TM incidence (m7).
+  if (opts.quiver) {
     const { reX, imX, reZ, imZ } = opts.quiver;
     const stride = Math.max(6, Math.round(src.Nx / 22));
     let maxMag = 1e-30;

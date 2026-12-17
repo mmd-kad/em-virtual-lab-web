@@ -8,6 +8,7 @@
 import { useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { cxTxt, freq, length, sci, sig } from '../lib/format';
+import { thetaTHint, thetaTLabel, thetaTValue } from '../lib/angles';
 import { S } from '../i18n/en';
 import { presetId, single, standing } from '../state/store';
 import { Rich } from './Rich';
@@ -46,13 +47,12 @@ export function summaryItems(): SummaryItem[] {
   const S0 = single.value;
   const W = standing.value;
   if (!S0) return [{ label: S.status.regime, value: S.status.invalid, compact: true }];
-  const thetaT = S0.is_PEC ? '—' : S0.is_TIR ? S.status.evanescent : `${sig(S0.theta_t_deg, 4)}°`;
   const swr = W ? (Number.isFinite(W.swr) ? sig(W.swr, 4) : Number.isNaN(W.swr) ? 'n/a' : '∞') : '—';
   return [
     { label: S.status.regime, value: S.regimesShort?.[S0.regime] ?? S.regimes[S0.regime], compact: true },
     { label: S.status.freq, value: freq(S0.P.f_Hz) },
     { label: S.status.lambda0, value: length(S0.lambda0) },
-    { label: S.status.thetaT, value: thetaT, hint: 'refraction angle' },
+    { label: thetaTLabel(S0), value: thetaTValue(S0, 4), hint: thetaTHint(S0) },
     { label: S.status.gamma, value: cxShort(S0.Gamma.re, S0.Gamma.im), key: true, compact: true },
     { label: S.status.tau, value: cxShort(S0.tau.re, S0.tau.im), key: true },
     { label: '*R*', value: sig(S0.R, 4), key: true, compact: true },
@@ -106,7 +106,6 @@ export function SummaryBar(): JSX.Element {
     );
   }
 
-  const thetaT = S0.is_PEC ? '—' : S0.is_TIR ? 'evanescent' : `${sig(S0.theta_t_deg, 4)}°`;
   const swr = W ? (Number.isFinite(W.swr) ? sig(W.swr, 4) : Number.isNaN(W.swr) ? 'n/a (lossy)' : '∞') : '—';
 
   return (
@@ -114,7 +113,7 @@ export function SummaryBar(): JSX.Element {
       <Item label={S.status.regime} value={S.regimes[S0.regime]} />
       <Item label={S.status.freq} value={freq(S0.P.f_Hz)} />
       <Item label={S.status.lambda0} value={length(S0.lambda0)} />
-      <Item label={S.status.thetaT} value={thetaT} hint="refraction angle" />
+      <Item label={thetaTLabel(S0)} value={thetaTValue(S0, 4)} hint={thetaTHint(S0)} />
       <Item key2 label={S.status.gamma} value={cxShort(S0.Gamma.re, S0.Gamma.im)} />
       <Item key2 label={S.status.tau} value={cxShort(S0.tau.re, S0.tau.im)} />
       <Item key2 label="*R*" value={sig(S0.R, 4)} />
@@ -148,7 +147,7 @@ export function LivePanel(): JSX.Element {
   return (
     <aside class="live-panel mono" aria-label={S.live.title}>
       <h2 class="live-title">
-        {S.live.title} <span class="live-preset">{presetName}</span>
+        {S.live.title} <span class="live-preset"><Rich text={presetName} /></span>
       </h2>
       <Row label={S.live.medium1} value={`n = ${cxTxt(S0.n1.re, S0.n1.im, 4)}`} />
       <Row label={`η_{1} [Ω]`} value={cxTxt(S0.eta1.re, S0.eta1.im, 4)} />
@@ -164,7 +163,7 @@ export function LivePanel(): JSX.Element {
           <Row label={`α_{2} [Np/m]`} value={sci(S0.att2)} />
         </>
       )}
-      <Row label={S.live.thetaT} value={S0.is_PEC ? '—' : S0.is_TIR ? 'evanescent' : `${sig(S0.theta_t_deg, 4)}°`} />
+      <Row label={thetaTLabel(S0)} value={thetaTValue(S0, 4)} />
       <Row label={S.live.thetaB} value={Number.isNaN(S0.theta_B_deg) ? '—' : `${sig(S0.theta_B_deg, 4)}° (${S0.theta_B_src})`} />
       <Row label={S.live.thetaC} value={Number.isNaN(S0.theta_c_deg) ? '—' : `${sig(S0.theta_c_deg, 4)}°`} />
       <Row label={S.live.swr} value={swr} />

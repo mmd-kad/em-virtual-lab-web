@@ -34,6 +34,10 @@ export const lastError = signal<string | null>(null);
 /** Bumped on every setParams attempt, accepted or not, so form fields can
  *  re-sync their text after a rejected value (see NumField). */
 export const revision = signal(0);
+/** Bumped by whole-state commands (Reset, preset, material, Swap): a field that
+ *  is still showing rejected text drops it, because the user asked for a
+ *  different state rather than correcting that field (m2). */
+export const editsReset = signal(0);
 const savedTab = ((): TabId => {
   try {
     const v = window.localStorage.getItem('emlab.lastTab');
@@ -53,6 +57,10 @@ export const plotMode = signal<'coef' | 'power'>('coef');
 /** Which preset is currently applied; null means "Custom" (Phase 1 §4.4).
  *  The default parameter set is preset p1 (air -> glass, normal incidence). */
 export const presetId = signal<string | null>('p1');
+/** First-visit onboarding card (owner request): shown once, inside the animation
+ *  stage — never over the read-outs or a tab body, where it would swallow
+ *  clicks meant for the panels (m1). */
+export const startCardOpen = signal(false);
 
 /** Bumped when a panel changes something the canvas must repaint (the phase
  *  slider, a window resize, a new component selection) while the animation is
@@ -187,6 +195,7 @@ export function setView(patch: Partial<ViewParams>): void {
 }
 
 export function swapMedia(): void {
+  editsReset.value++;
   const P = params.value;
   setParams({
     eps1: P.eps2,
@@ -203,6 +212,7 @@ export function applyPreset(id: string): void {
   const p = PRESETS.find((x) => x.id === id);
   if (!p) return;
   const { id: _id, ...rest } = p;
+  editsReset.value++;
   setParams({ ...rest });
   presetId.value = id;
 }
@@ -210,10 +220,12 @@ export function applyPreset(id: string): void {
 export function applyMaterial(id: string): void {
   const m = MATERIALS.find((x) => x.id === id);
   if (!m) return;
+  editsReset.value++;
   setParams({ eps2: m.eps, mu2: m.mu, sigma2: m.sigma });
 }
 
 export function resetAll(): void {
+  editsReset.value++;
   params.value = defaultParams();
   lastError.value = null;
   anim.phase = 0;
@@ -250,6 +262,19 @@ export const single = computed<ScalarSolve | null>(() => {
   if (!r.S) return null;
   try {
     return scalar(r.S, 0);
+  } catch {
+    return null;
+  }
+});
+
+/** Both polarizations solved exactly at the current angle. The 0.5° sweep grid
+ *  cannot answer "what is |Γ|TM right now" — its nearest point to the Brewster
+ *  angle 56.31° is 56.5°, which is why the formula panel read 0.002 while the
+ *  headline read 0.0000 (m4). Two scalar solves cost microseconds. */
+export const bothPol = computed<{ TE: ScalarSolve; TM: ScalarSolve } | null>(() => {
+  const P = params.value;
+  try {
+    return { TE: scalar(solve({ ...P, pol: 'TE' }), 0), TM: scalar(solve({ ...P, pol: 'TM' }), 0) };
   } catch {
     return null;
   }

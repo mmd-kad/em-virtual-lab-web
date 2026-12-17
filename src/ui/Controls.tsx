@@ -111,7 +111,7 @@ export function Controls(): JSX.Element {
             step={0.1}
             value={theta.value}
             onInput={(v) => setTheta(v)}
-            format={(v) => `${v.toFixed(1)}°`}
+            format={(v) => `${Number(v.toPrecision(6))}°`}
             testId="theta-slider-panel"
           />
         </div>

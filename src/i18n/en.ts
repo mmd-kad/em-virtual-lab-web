@@ -220,7 +220,15 @@ export const S = {
     tableType: 'Type',
     tableZ: '*z* [m]',
     tableZn: '*z* / *λ*_{1}',
-    tableField: '|field| [SI]',
+    tableField: '|field| [V/m]',
+    /** H rows sit on the η₁|H| scale (V/m equivalent), like the H chart. */
+    minHEta: '*η*_{1}|*H*| minimum',
+    maxHEta: '*η*_{1}|*H*| maximum',
+    nodeHEta: '*η*_{1}|*H*| node',
+    antinodeHEta: '*η*_{1}|*H*| antinode',
+    hScale: '*H* rows use the *η*_{1}|*H*| scale (V/m equivalent), as in the *H* chart.',
+    showingFirst: 'showing the first {n} of {total} extrema in this window',
+    numericFallback: 'numeric extrema: medium 1 is lossy, so there are no analytic node positions.',
     notes: 'Notes',
     noNodes: 'none (no periodic standing wave in this regime)',
     /** Row names flip with |Γ| (item 10). */
@@ -290,6 +298,11 @@ export const S = {
     lambda0: '*λ*_{0}',
     thetaI: '*θ*_{i}',
     thetaT: '*θ*_{t}',
+    /** Shown instead of a bare `θt` when medium 2 is lossy (no real θt exists). */
+    thetaTLossy: '*θ*_{t} (const. phase)',
+    thetaTHint: 'refraction angle (Snell)',
+    thetaTLossyHint:
+      'lossy medium 2: sin θt is complex, so there is no real refraction angle — the value is the direction of the constant-phase planes, atan(Re kx / Re kz2)',
     maxE: 'max |*E*|',
     maxH: 'max |*H*|',
   },
@@ -339,6 +352,19 @@ export const S = {
     z: 'z',
     mag: 'magnitude',
   } as Record<'x' | 'y' | 'z' | 'mag', string>,
+
+  /** Plain component names for <option>: Unicode has no subscript z, so the
+   *  markup converter would leave a raw `E_z` in the menu. */
+  compPlain: {
+    Ex: 'Ex',
+    Ey: 'Ey',
+    Ez: 'Ez',
+    Hx: 'Hx',
+    Hy: 'Hy',
+    Hz: 'Hz',
+    Emag: '|E|',
+    Hmag: '|H|',
+  } as Record<string, string>,
 
   compLabel: {
     Ex: '*E*_{x}',

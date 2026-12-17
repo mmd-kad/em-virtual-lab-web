@@ -180,6 +180,48 @@ test('standing: instantaneous follows phase, extrema collapses compact, PNG', as
   await expect(det).toHaveAttribute('open', '');
 });
 
+test('standing extrema are exact and carry their scale (QA M2)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.locator('.map-e').waitFor();
+  await page.waitForTimeout(450);
+  await page.locator('[data-testid=start-dismiss]').click().catch(() => {});
+  await page.locator('.tab:visible, .navitem:visible').nth(2).click(); // Standing
+  await page.waitForTimeout(600);
+  const head = await page.locator('.standing-tab table thead').first().innerText();
+  expect(head).toContain('[V/m]');
+  const rows = await page.locator('.standing-tab table tbody tr').allInnerTexts();
+  expect(rows.length).toBeGreaterThan(3);
+  // air -> glass, |Γ| = 0.2: every extremum is analytic — no grid sampling.
+  for (const r of rows) {
+    const cells = r.split(/\t| {2,}/).map((c) => c.trim()).filter(Boolean);
+    const value = Number(cells[cells.length - 1]);
+    expect(Number.isFinite(value)).toBe(true);
+    expect([0.8, 1.2]).toContain(value);
+  }
+  // H rows state the η₁|H| scale instead of claiming plain SI
+  expect(rows.some((r) => /η1\|H\||η.*H.*minimum/i.test(r))).toBe(true);
+  await expect(page.locator('.standing-tab .card .hint').first()).toBeVisible();
+});
+
+test('lossy media report a labelled constant-phase angle, never NaN/undefined (QA M1)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.locator('.map-e').waitFor();
+  await page.waitForTimeout(450);
+  await page.locator('[data-testid=start-dismiss]').click().catch(() => {});
+  await page.locator('.chip', { hasText: 'FR-4' }).first().click(); // lossy preset
+  await page.waitForTimeout(700);
+  const strip = await page.locator('[data-testid=result-strip]').innerText();
+  expect(strip).toContain('const. phase');
+  expect(strip).not.toMatch(/undefined|NaN/);
+  await page.locator('.tab:visible, .navitem:visible').nth(4).click(); // Results
+  await page.waitForTimeout(900);
+  const text = await page.locator('.results-tab').innerText();
+  expect(text).toContain('const. phase');
+  expect(text).not.toMatch(/undefined|NaN/);
+});
+
 test('results: grouped tables, CSV export, live theory values', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');

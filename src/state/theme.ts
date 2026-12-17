@@ -1,6 +1,7 @@
 /**
- * Theme choice: dark / light / system (plan §5.2.1). The plan sanctions exactly
- * one localStorage key — the theme — and no parameter persistence.
+ * Theme choice: dark / light / system (plan §5.2.1). Three UI-only keys are
+ * sanctioned (`emlab.theme`, `emlab.lastTab`, `emlab.hasVisited`; b6 asserts
+ * nothing else is written). Physics parameters are never persisted.
  *
  * The effective theme is mirrored onto <html data-theme> (CSS palettes) and onto
  * the canvas palette (src/render/theme.ts), so the DOM and the canvases never

@@ -40,6 +40,7 @@ import {
   setView,
   speed,
   type CompKey,
+  startCardOpen,
 } from '../../state/store';
 import { useResizeRedraw } from '../../lib/useResizeRedraw';
 import { useMedia } from '../../lib/useMedia';
@@ -47,11 +48,16 @@ import { Field, NumField, Select, Toggle } from '../widgets';
 import { Rich } from '../Rich';
 import { TransportBar } from '../TransportBar';
 import { LivePanel } from '../SummaryBar';
+import { complexThetaT, constPhaseAngleDeg } from '../../lib/angles';
 
 const PERIOD_S = 3;
 
 const compText = (field: 'E' | 'H', c: CompKey): string =>
   c === 'mag' ? `|*${field}*|` : `*${field}*_{${c}}`;
+
+/** <option> labels must be plain: markup would flatten to a raw "E_z". */
+const compPlain = (field: 'E' | 'H', c: CompKey): string =>
+  S.compPlain[`${field}${c}`] ?? `${field}${c}`;
 
 export function AnimationTab(): JSX.Element {
   const cache = fieldCache.value;
@@ -109,7 +115,9 @@ export function AnimationTab(): JSX.Element {
       geom: {
         pol: ph.S.pol,
         thetaIDeg: ph.S.theta_i_deg,
-        thetaTDeg: ph.S.theta_t_deg,
+        // M1: in a lossy medium 2 there is no real θt; the k_t ray then follows
+        // the constant-phase direction instead of vanishing from the map.
+        thetaTDeg: complexThetaT(ph.S) ? constPhaseAngleDeg(ph.S) : ph.S.theta_t_deg,
         tir: ph.S.is_TIR,
         deltaM: ph.S.delta,
       },
@@ -347,8 +355,10 @@ export function AnimationTab(): JSX.Element {
       const turn = altRef.current++ % 2;
       if (e && eAnim.current && (withChrome || turn === 0))
         drawMapPixels(eAnim.current, e, ph, { quiver: q, probe: probePx('e'), compactBar: compactShellRef.current });
+      // in-plane E arrows belong on the E map only: on the H map the field is
+      // transverse (along y for TM) and the arrows would read as H vectors.
       if (h && hAnim.current && (withChrome || turn === 1))
-        drawMapPixels(hAnim.current, h, ph, { quiver: q, probe: probePx('h'), compactBar: compactShellRef.current });
+        drawMapPixels(hAnim.current, h, ph, { probe: probePx('h'), compactBar: compactShellRef.current });
       void geom;
       const phiTxt = `${(((ph * 180) / Math.PI) % 360).toFixed(0)}°`;
       if (phiLbl.current && phiTxt !== lastPhi.current) {
@@ -422,7 +432,7 @@ export function AnimationTab(): JSX.Element {
   useResizeRedraw(hAnim, requestRedraw);
 
   const compOptions = (o: CompKey[], field: 'E' | 'H'): Array<{ value: string; label: string }> =>
-    o.map((c) => ({ value: c, label: compText(field, c) }));
+    o.map((c) => ({ value: c, label: compPlain(field, c) }));
 
   return (
     <div class="tab-body anim-tab">
@@ -463,6 +473,19 @@ export function AnimationTab(): JSX.Element {
 
       <div class="anim-body">
         <div class="anim-stage" ref={stage}>
+          {startCardOpen.value ? (
+            <section class="start-card" aria-label={S.start.title} data-testid="start-card">
+              <h2>{S.start.title}</h2>
+              <ol>
+                <li>{S.start.step1}</li>
+                <li>{S.start.step2}</li>
+                <li>{S.start.step3}</li>
+              </ol>
+              <button type="button" class="btn primary" onClick={() => (startCardOpen.value = false)} data-testid="start-dismiss">
+                {S.start.dismiss}
+              </button>
+            </section>
+          ) : null}
           <div class="map-cell map-e" data-testid="field-map-e">
             <canvas ref={eChrome} class="fieldmap fieldmap-chrome" aria-hidden="true" />
             <canvas

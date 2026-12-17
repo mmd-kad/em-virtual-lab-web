@@ -223,6 +223,13 @@ export function SweepTab(): JSX.Element {
     return best;
   };
 
+  // m5: the cursor tooltip belongs to the pointer position, not to θ. When θ
+  // changes from the controls (or the keyboard) the stale read-out would keep
+  // quoting the old angle, so drop it here.
+  useEffect(() => {
+    setHover(null);
+  }, [thetaNow]);
+
   const ni = nearestIdx(thetaNow);
   const hoverNi = hover ? nearestIdx(hover.th) : -1;
 

@@ -17,7 +17,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { S } from '../i18n/en';
 import { useMedia } from '../lib/useMedia';
-import { anim, lastError, nudgePhase, playing, presetId, resetPhase, single, tab, togglePlay, type TabId } from '../state/store';
+import { anim, lastError, nudgePhase, playing, presetId, resetPhase, single, startCardOpen, tab, togglePlay, type TabId } from '../state/store';
 import { fixed } from '../lib/format';
 import { AnimationTab } from './tabs/AnimationTab';
 
@@ -149,7 +149,6 @@ export function App(): JSX.Element {
     tab.value = TABS[next]!;
     document.getElementById(`tab-${TABS[next]}`)?.focus();
   };
-  const [showStart, setShowStart] = useState(false);
 
   // First visit only (owner onboarding): show the start card, remember the
   // visit, and autoplay the animation unless the user prefers reduced motion.
@@ -166,7 +165,7 @@ export function App(): JSX.Element {
     } catch {
       /* storage unavailable: still show the card for this session */
     }
-    setShowStart(true);
+    startCardOpen.value = true;
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       playing.value = true;
       anim.playing = true; // the rAF loop reads anim.playing, not the signal
@@ -300,19 +299,6 @@ export function App(): JSX.Element {
       ) : null}
 
       <main class="workarea">
-        {showStart ? (
-          <section class="start-card" aria-label={S.start.title} data-testid="start-card">
-            <h2>{S.start.title}</h2>
-            <ol>
-              <li>{S.start.step1}</li>
-              <li>{S.start.step2}</li>
-              <li>{S.start.step3}</li>
-            </ol>
-            <button type="button" class="btn primary" onClick={() => setShowStart(false)} data-testid="start-dismiss">
-              {S.start.dismiss}
-            </button>
-          </section>
-        ) : null}
         <div class="content" id="tabpanel" role="tabpanel" tabIndex={0} aria-labelledby={`tab-${active}`}>
           {active === 'animation' ? <AnimationTab /> : null}
           {active === 'media' ? (MediaTab ? <MediaTab /> : <p class="hint">{S.common.loading}</p>) : null}

@@ -1,6 +1,7 @@
 /**
- * Dark / light / system toggle in the header (plan §5.2.1). The choice is the one
- * thing stored in localStorage; parameters are never persisted.
+ * Dark / light / system toggle in the header (plan §5.2.1). Only UI state is
+ * stored (this theme choice, the last tab, the first-visit flag); physics
+ * parameters are never persisted.
  */
 import type { JSX } from 'preact';
 import { S } from '../i18n/en';

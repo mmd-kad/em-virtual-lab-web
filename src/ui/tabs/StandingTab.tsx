@@ -184,16 +184,35 @@ export function StandingTab(): JSX.Element {
   const eta1AbsR = Math.hypot(S0.eta1.re, S0.eta1.im) || 1;
   const envE0 = instRef.current.envE.length ? instRef.current.envE : W.Eenv;
   const envH0 = instRef.current.envH.length ? instRef.current.envH : W.Henv.map((v) => v * eta1AbsR);
+  // M2/m6: the extrema have closed forms. In a lossless medium 1 the envelopes
+  // are |cE|·|1 ± Γe^{2jk1z z}| and η₁|cH|·|1 ∓ Γe^{2jk1z z}|, bounded by
+  // 1 ∓ |Γ|, so a maximum is exactly 1.20000 (grid sampling read 1.19985) and a
+  // near-critical node is exactly 1−|Γ|. H rows stay on the η₁|H| scale of the
+  // H chart (V/m equivalent) and every row now carries that scale in its label.
+  const gAbs = Math.min(1, Math.abs(S0.absGamma));
+  const ampE = S0.pol === 'TE' ? 1 : Math.abs(S0.cos_i);
+  const ampHeta = S0.pol === 'TE' ? Math.abs(S0.cos_i) : 1;
+  const ROW_LIMIT = 20; // per kind; the window holds ~4-8 of each
   const rows: Row[] = [];
-  for (const z of W.nodes.E.slice(0, 3)) {
-    rows.push({ type: partial ? S.standing.minE : S.standing.nodeE, z, zn: z / lambda1, field: g6(envelopeAt(W.z, envE0, z)) });
+  const analytic = W.nodes_analytic;
+  const pushRows = (zs: number[], type: string, value: number): void => {
+    for (const z of zs.slice(0, ROW_LIMIT)) rows.push({ type, z, zn: z / lambda1, field: g6(value) });
+  };
+  if (analytic) {
+    pushRows(W.nodes.E, partial ? S.standing.minE : S.standing.nodeE, ampE * (1 - gAbs));
+    pushRows(W.antinodes.E, partial ? S.standing.maxE : S.standing.antinodeE, ampE * (1 + gAbs));
+    pushRows(W.nodes.H, partial ? S.standing.minHEta : S.standing.nodeHEta, ampHeta * (1 - gAbs));
+    pushRows(W.antinodes.H, partial ? S.standing.maxHEta : S.standing.antinodeHEta, ampHeta * (1 + gAbs));
+  } else {
+    // Lossy medium 1: no analytic node positions, so the numeric extrema stand
+    // in (and the card says so) — still the very arrays the charts draw.
+    for (const z of W.nodes_num.E.slice(0, ROW_LIMIT)) rows.push({ type: S.standing.minE, z, zn: z / lambda1, field: g6(envelopeAt(W.z, envE0, z)) });
+    for (const z of W.antinodes_num.E.slice(0, ROW_LIMIT)) rows.push({ type: S.standing.maxE, z, zn: z / lambda1, field: g6(envelopeAt(W.z, envE0, z)) });
+    for (const z of W.nodes_num.H.slice(0, ROW_LIMIT)) rows.push({ type: S.standing.minHEta, z, zn: z / lambda1, field: g6(envelopeAt(W.z, envH0, z)) });
+    for (const z of W.antinodes_num.H.slice(0, ROW_LIMIT)) rows.push({ type: S.standing.maxHEta, z, zn: z / lambda1, field: g6(envelopeAt(W.z, envH0, z)) });
   }
-  for (const z of W.antinodes.E.slice(0, 2)) {
-    rows.push({ type: partial ? S.standing.maxE : S.standing.antinodeE, z, zn: z / lambda1, field: g6(envelopeAt(W.z, envE0, z)) });
-  }
-  for (const z of W.nodes.H.slice(0, 2)) {
-    rows.push({ type: partial ? S.standing.minH : S.standing.nodeH, z, zn: z / lambda1, field: g6(envelopeAt(W.z, envH0, z)) });
-  }
+  const shown = rows.length;
+  const total = (analytic ? W.nodes.E.length + W.antinodes.E.length + W.nodes.H.length + W.antinodes.H.length : shown) || 0;
 
   const swrTxt = Number.isFinite(W.swr) ? fixed(W.swr, 3) : Number.isNaN(W.swr) ? 'n/a' : '∞';
   const hoverVals = hover
@@ -288,6 +307,13 @@ export function StandingTab(): JSX.Element {
           </table>
             </div>
             {partial ? <p class="hint"><Rich text={S.standing.partial} /></p> : null}
+            <p class="hint"><Rich text={S.standing.hScale} /></p>
+            {!analytic ? <p class="hint"><Rich text={S.standing.numericFallback} /></p> : null}
+            {total > shown ? (
+              <p class="hint">
+                <Rich text={S.standing.showingFirst.replace('{n}', String(shown)).replace('{total}', String(total))} />
+              </p>
+            ) : null}
           </details>
         </Card>
 
@@ -321,7 +347,9 @@ export function StandingTab(): JSX.Element {
             </div>
             <div>
               <span>nodes of E</span>
-              <b>angle(Γ) + 2 k_z1 z = (2m+1)π</b>
+              <b>
+                angle(Γ) + 2 <Rich text="*k*_{z1}" /> z = (2m+1)π
+              </b>
             </div>
             {S0.is_PEC ? (
               <>
