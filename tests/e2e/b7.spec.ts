@@ -54,9 +54,11 @@ test('tracked docs are sanitised and current', () => {
   // (deleted upstream; its notes now live in docs/VALIDATION.md). The gate it
   // carried is kept: no machine paths, no credential locations, and the docs
   // mention the live URL.
+  const BS = String.fromCharCode(92); // backslash, spelled out to keep lint quiet
   for (const f of ['README.md', 'docs/ARCHITECTURE.md', 'docs/VALIDATION.md', 'docs/THEORY_MAP.md']) {
     const doc = read(f);
-    expect(doc, f).not.toMatch(/[A-Za-z]:\/);
+    // A Windows machine path, without regex escaping games: `X:\...`.
+    expect(doc.includes(':' + BS), `${f} leaks a machine path`).toBe(false);
     expect(doc, f).not.toContain('.secrets');
   }
   expect(read('README.md')).toContain('https://lab.electromagnetism.workers.dev');
